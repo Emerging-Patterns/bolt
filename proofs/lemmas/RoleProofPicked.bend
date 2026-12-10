@@ -90,68 +90,26 @@ def unsafe.ueq(a, b, e):
     case U32{x} U32{y}:
       Equal.cong(Word(32n), U32, w => U32{w}, x, y, unsafe.weq(32n, x, y, e))
 
-# a compare whose first characters already differ answers as they do, whatever
-# the rest (String.eq walks with String.order.go since bend 2.0.37)
-law unsafe.go_lt:
-  for a: String
-  for b: String
-  {String.order.go(a, b, LT{}) == LT{} : Cmp}
-
-def unsafe.go_lt(a, b):
-  match a b:
-    case SNil{} SNil{}:
-      {==}
-    case SNil{} SCon{_h, _t}:
-      {==}
-    case SCon{_h, _t} SNil{}:
-      {==}
-    case SCon{Chr{_x}, _t1} SCon{Chr{_y}, _t2}:
-      {==}
-
-law unsafe.go_gt:
-  for a: String
-  for b: String
-  {String.order.go(a, b, GT{}) == GT{} : Cmp}
-
-def unsafe.go_gt(a, b):
-  match a b:
-    case SNil{} SNil{}:
-      {==}
-    case SNil{} SCon{_h, _t}:
-      {==}
-    case SCon{_h, _t} SNil{}:
-      {==}
-    case SCon{Chr{_x}, _t1} SCon{Chr{_y}, _t2}:
-      {==}
-
-# strings whose first characters compare as c and whose compare comes out
-# equal: when c is equal and the rest are equal, they are equal
+# strings whose first characters compare as the bit b and whose walk comes
+# out True: when the bit is True and the rest are equal, they are equal
 law unsafe.seq.arm:
   for +x: U32
   for +y: U32
   for +t1: String
   for +t2: String
-  for c: Cmp
-  for ec: {U32.cmp(x, y) == c : Cmp}
+  for b: Bool
+  for eb: {Cmp.is_eq(U32.cmp(x, y)) == b : Bool}
   for ih: {String.eq(t1, t2) == True{} : Bool} -> {t1 == t2 : String}
-  for e: {Cmp.is_eq(String.order.go(t1, t2, c)) == True{} : Bool}
+  for e: {String.eq.go(t1, t2, b) == True{} : Bool}
   {SCon{Chr{x}, t1} == SCon{Chr{y}, t2} : String}
 
-def unsafe.seq.arm(x, y, t1, t2, c, ec, ih, e):
-  match c:
-    case LT{}:
-      g = Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), LT{}, String.order.go(t1, t2, LT{}),
-        Equal.sym(Cmp, String.order.go(t1, t2, LT{}), LT{}, unsafe.go_lt(t1, t2)))
-      Empty.absurd({SCon{Chr{x}, t1} == SCon{Chr{y}, t2} : String},
-        unsafe.false_true(Equal.trans(Bool, False{}, Cmp.is_eq(String.order.go(t1, t2, LT{})), True{}, g, e)))
-    case GT{}:
-      g = Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), GT{}, String.order.go(t1, t2, GT{}),
-        Equal.sym(Cmp, String.order.go(t1, t2, GT{}), GT{}, unsafe.go_gt(t1, t2)))
-      Empty.absurd({SCon{Chr{x}, t1} == SCon{Chr{y}, t2} : String},
-        unsafe.false_true(Equal.trans(Bool, False{}, Cmp.is_eq(String.order.go(t1, t2, GT{})), True{}, g, e)))
-    case EQ{}:
+def unsafe.seq.arm(x, y, t1, t2, b, eb, ih, e):
+  match b:
+    case False{}:
+      Empty.absurd({SCon{Chr{x}, t1} == SCon{Chr{y}, t2} : String}, unsafe.false_true(e))
+    case True{}:
       et = ih(e)
-      ex = unsafe.ueq(x, y, Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), U32.cmp(x, y), EQ{}, ec))
+      ex = unsafe.ueq(x, y, eb)
       %ex : {SCon{Chr{x}, t1} == SCon{Chr{_}, t2} : String}
       %et : {SCon{Chr{x}, t1} == SCon{Chr{x}, _} : String}
       {==}
@@ -172,7 +130,7 @@ def unsafe.seq(a, b, e):
     case SCon{h, t} SNil{}:
       Empty.absurd({SCon{h, t} == SNil{} : String}, unsafe.false_true(e))
     case SCon{Chr{+x}, +t1} SCon{Chr{+y}, +t2}:
-      unsafe.seq.arm(x, y, t1, t2, U32.cmp(x, y), {==}, z => unsafe.seq(t1, t2, z), e)
+      unsafe.seq.arm(x, y, t1, t2, Cmp.is_eq(U32.cmp(x, y)), {==}, z => unsafe.seq(t1, t2, z), e)
 
 # a role picked by name is a proof file exactly when the second test held,
 # when the second holding rules out the first

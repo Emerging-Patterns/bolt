@@ -36,8 +36,8 @@ def pub.weq_refl(n, a):
           %e : {Word.cmp.fin(b, b, _) == EQ{} : Cmp}
           pub.bcmp(b)
 
-# a string is equal to itself (String.eq walks with String.order.go since
-# bend 2.0.37)
+# a string is equal to itself (String.eq compares char by char since bend
+# 2.0.41)
 law pub.seq_refl:
   for s: String
   {String.eq(s, s) == True{} : Bool}
@@ -48,5 +48,5 @@ def pub.seq_refl(s):
       {==}
     case SCon{Chr{U32{+w}}, +t}:
       e = Equal.sym(Cmp, Word.cmp(32n, w, w), EQ{}, pub.weq_refl(32n, w))
-      %e : {Cmp.is_eq(String.order.go(t, t, _)) == True{} : Bool}
+      %e : {String.eq.go(t, t, Cmp.is_eq(_)) == True{} : Bool}
       pub.seq_refl(t)

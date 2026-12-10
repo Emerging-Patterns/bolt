@@ -60,7 +60,7 @@ law cont.neq.con:
 def cont.neq.con(h, r, y, ys, et, ex):
   match h y:
     case Chr{+a} Chr{+b}:
-      M1.inert.fin_false(U32.cmp(b, a), ys, r, cont.differ(U32.cmp(b, a), a, b, {==}, et, ex))
+      M1.inert.fin_false(Cmp.is_eq(U32.cmp(b, a)), ys, r, cont.differ(U32.cmp(b, a), a, b, {==}, et, ex))
 
 # an unmarked text is never equal to a marked one
 law cont.neq:
