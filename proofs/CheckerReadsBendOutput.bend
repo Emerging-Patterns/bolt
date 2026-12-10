@@ -133,7 +133,7 @@ def Laws.check_proof_unrun(_ds):
 # a string opens with the empty string
 law mk.sw_nil:
   for s: String
-  {String.starts_with(s, SNil{}) == True{} : Bool}
+  {String.contains.pre(SNil{}, s, True{}) == True{} : Bool}
 
 def mk.sw_nil(s):
   match s:
@@ -149,7 +149,7 @@ law mk.split.at:
   for +t: String
   for +r: String
   for b: Bool
-  for h: {String.contains.if(t, "\n", String.starts_with.go.if(SNil{}, t, b)) == False{} : Bool}
+  for h: {String.contains.if(t, "\n", String.contains.pre(SNil{}, t, b)) == False{} : Bool}
   for ih: {String.contains(t, "\n") == False{} : Bool}
     -> {String.split(String.append(t, SCon{'\n', r}), '\n') == t <> String.split(r, '\n') : List<&2,
       String>}
@@ -161,10 +161,10 @@ def mk.split.at(c, t, r, b, h, ih):
     case True{}:
       Empty.absurd({String.split.fin(c, String.split(String.append(t, SCon{'\n', r}), '\n'), True{})
           == SCon{c, t} <> String.split(r, '\n') : List<&2, String>},
-        bool.true_false(Equal.trans(Bool, True{}, String.contains.if(t, "\n", String.starts_with(t,
-          SNil{})), False{},
-          Equal.sym(Bool, String.contains.if(t, "\n", String.starts_with(t, SNil{})), True{},
-            Equal.cong(Bool, Bool, x => String.contains.if(t, "\n", x), String.starts_with(t, SNil{}),
+        bool.true_false(Equal.trans(Bool, True{}, String.contains.if(t, "\n", String.contains.pre(SNil{}, t,
+          True{})), False{},
+          Equal.sym(Bool, String.contains.if(t, "\n", String.contains.pre(SNil{}, t, True{})), True{},
+            Equal.cong(Bool, Bool, x => String.contains.if(t, "\n", x), String.contains.pre(SNil{}, t, True{}),
               True{},
               mk.sw_nil(t))),
           h)))

@@ -33,5 +33,5 @@ def unsafe.srefl(s):
       {==}
     case SCon{Chr{U32{+w}}, +t}:
       %Equal.sym(Cmp, Word.cmp(32n, w, w), EQ{}, unsafe.wrefl(32n, w)) :
-        {Cmp.is_eq(String.order.go(t, t, _)) == True{} : Bool}
+        {String.eq.go(t, t, Cmp.is_eq(_)) == True{} : Bool}
       unsafe.srefl(t)

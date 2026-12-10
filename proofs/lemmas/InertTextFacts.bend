@@ -178,25 +178,19 @@ def inert.differ(c, x, y, ec, ex, ey):
 
 # a string comparison whose first chars differ is not equal, whatever follows
 law inert.fin_false:
-  for c: Cmp
+  for b: Bool
   for r: String
   for ys: String
-  for ec: {Cmp.is_eq(c) == False{} : Bool}
-  {Cmp.is_eq(String.order.go(r, ys, c)) == False{} : Bool}
+  for eb: {b == False{} : Bool}
+  {String.eq.go(r, ys, b) == False{} : Bool}
 
-def inert.fin_false(c, r, ys, ec):
-  match c:
-    case LT{}:
-      %Equal.sym(Cmp, String.order.go(r, ys, LT{}), LT{}, M1.unsafe.go_lt(r, ys)) :
-        {Cmp.is_eq(_) == False{} : Bool}
+def inert.fin_false(b, r, ys, eb):
+  match b:
+    case False{}:
       {==}
-    case GT{}:
-      %Equal.sym(Cmp, String.order.go(r, ys, GT{}), GT{}, M1.unsafe.go_gt(r, ys)) :
-        {Cmp.is_eq(_) == False{} : Bool}
-      {==}
-    case EQ{}:
-      Empty.absurd({Cmp.is_eq(String.order.go(r, ys, EQ{})) == False{} : Bool},
-        inert.false_true(Equal.sym(Bool, True{}, False{}, ec)))
+    case True{}:
+      Empty.absurd({String.eq.go(r, ys, True{}) == False{} : Bool},
+        inert.false_true(Equal.sym(Bool, True{}, False{}, eb)))
 
 # a text with a marked first char is never equal to one with an unmarked one
 law inert.neq.con:
@@ -211,7 +205,7 @@ law inert.neq.con:
 def inert.neq.con(h, r, y, ys, et, ex):
   match h y:
     case Chr{+a} Chr{+b}:
-      inert.fin_false(U32.cmp(a, b), r, ys, inert.differ(U32.cmp(a, b), a, b, {==}, et, ex))
+      inert.fin_false(Cmp.is_eq(U32.cmp(a, b)), r, ys, inert.differ(U32.cmp(a, b), a, b, {==}, et, ex))
 
 # a marked text is never equal to an unmarked one
 law inert.neq:

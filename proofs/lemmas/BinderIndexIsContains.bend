@@ -10,60 +10,21 @@ import ./BinderIndex.bend as M1
 # String.eq. So the index of any names is List.contains over them, which is
 # what lets a rule ask the index where it asked the list.
 
-# String.eq walks with String.order.go (bend 2.0.37): once the heads differ,
-# the order is theirs, whatever the rest
-law ic.go_lt:
-  for a: String
-  for b: String
-  {String.order.go(a, b, LT{}) == LT{} : Cmp}
-
-def ic.go_lt(a, b):
-  match a b:
-    case SNil{} SNil{}:
-      {==}
-    case SNil{} SCon{_h, _t}:
-      {==}
-    case SCon{_h, _t} SNil{}:
-      {==}
-    case SCon{Chr{_x}, _t1} SCon{Chr{_y}, _t2}:
-      {==}
-
-# and the same once they compare greater
-law ic.go_gt:
-  for a: String
-  for b: String
-  {String.order.go(a, b, GT{}) == GT{} : Cmp}
-
-def ic.go_gt(a, b):
-  match a b:
-    case SNil{} SNil{}:
-      {==}
-    case SNil{} SCon{_h, _t}:
-      {==}
-    case SCon{_h, _t} SNil{}:
-      {==}
-    case SCon{Chr{_x}, _t1} SCon{Chr{_y}, _t2}:
-      {==}
-
 # a step of `same` is a step of String.eq, whatever the heads compare to
 law ic.step:
   for c: Cmp
   for +t1: String
   for +t2: String
   for ih: {Bind.same(t1, t2) == String.eq(t1, t2) : Bool}
-  {Lazy.and_then(Cmp.is_eq(c), _u => Bind.same(t1, t2)) == Cmp.is_eq(String.order.go(t1, t2, c)) : Bool}
+  {Lazy.and_then(Cmp.is_eq(c), _u => Bind.same(t1, t2)) == String.eq.go(t1, t2, Cmp.is_eq(c)) : Bool}
 
-def ic.step(c, t1, t2, ih):
+def ic.step(c, _t1, _t2, ih):
   match c:
     case LT{}:
-      %Equal.sym(Cmp, String.order.go(t1, t2, LT{}), LT{}, ic.go_lt(t1, t2)) :
-        {Lazy.and_then(Cmp.is_eq(LT{}), _u => Bind.same(t1, t2)) == Cmp.is_eq(_) : Bool}
       {==}
     case EQ{}:
       ih
     case GT{}:
-      %Equal.sym(Cmp, String.order.go(t1, t2, GT{}), GT{}, ic.go_gt(t1, t2)) :
-        {Lazy.and_then(Cmp.is_eq(GT{}), _u => Bind.same(t1, t2)) == Cmp.is_eq(_) : Bool}
       {==}
 
 # the binder's name test is String.eq

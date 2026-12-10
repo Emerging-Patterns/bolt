@@ -69,7 +69,7 @@ def rs.dflt(m: Maybe<&2, String>) -> String:
 # any text starts with the empty text
 law rs.starts:
   for +t: String
-  {String.starts_with(t, SNil{}) == True{} : Bool}
+  {String.contains.pre(SNil{}, t, True{}) == True{} : Bool}
 
 def rs.starts(t):
   match t:
@@ -83,13 +83,13 @@ law rs.dot.arm:
   for +b: Bool
   for +t: String
   for ih: {String.contains(t, ".") == rs.ok(Laws.res.after(t)) : Bool}
-  {String.contains.if(t, ".", String.starts_with.go.if(SNil{}, t, b))
+  {String.contains.if(t, ".", String.contains.pre(SNil{}, t, b))
     == rs.ok(Bool.pick(Maybe<&2, String>, b, Some{t}, Laws.res.after(t))) : Bool}
 
 def rs.dot.arm(b, t, ih):
   match b:
     case True{}:
-      %Equal.sym(Bool, String.starts_with(t, SNil{}), True{}, rs.starts(t))
+      %Equal.sym(Bool, String.contains.pre(SNil{}, t, True{}), True{}, rs.starts(t))
         : {String.contains.if(t, ".", _) == True{} : Bool}
       {==}
     case False{}:

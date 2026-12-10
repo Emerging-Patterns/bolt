@@ -3422,7 +3422,7 @@ law inert.neq.con_r:
 def inert.neq.con_r(h, r, y, ys, ex, et):
   match h y:
     case Chr{+a} Chr{+b}:
-      M1.inert.fin_false(U32.cmp(a, b), r, ys, inert.differ_r(U32.cmp(a, b), a, b, {==}, ex, et))
+      M1.inert.fin_false(Cmp.is_eq(U32.cmp(a, b)), r, ys, inert.differ_r(U32.cmp(a, b), a, b, {==}, ex, et))
 
 # an unmarked text is never equal to a marked one
 law inert.neq_r:
