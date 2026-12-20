@@ -35,6 +35,9 @@ import ./proofs/ExitOnError.bend as PExitOnError
 import ./proofs/LastLineSummary.bend as PLastLineSummary
 import ./proofs/LevelOwn.bend as PLevelOwn
 import ./proofs/LinesInOrder.bend as PLinesInOrder
+import ./proofs/FindEmptyIndex.bend as PFindEmptyIndex
+import ./proofs/FindMatchesUppercaseBinders.bend as PFindMatchesUppercaseBinders
+import ./proofs/FindAvoidsCapture.bend as PFindAvoidsCapture
 import ./proofs/LargeRunParsesInBatches.bend as PLargeRunParsesInBatches
 import ./proofs/OffRulesAreNotRun.bend as POffRulesAreNotRun
 import ./proofs/NoqaBare.bend as PNoqaBare
