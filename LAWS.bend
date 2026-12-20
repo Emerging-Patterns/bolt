@@ -85,6 +85,8 @@ import ./laws/RewalkReadsNarrowAndWide.bend as RewalkReadsNarrowAndWide
 import ./laws/LspRepliesListEveryEntry.bend as LspRepliesListEveryEntry
 import ./laws/LspRepliesFollowTheProtocol.bend as LspRepliesFollowTheProtocol
 import ./laws/ScopeProjectRulesRunOnRoot.bend as ScopeProjectRulesRunOnRoot
+import ./laws/GoalReadsNamedHoles.bend as GoalReadsNamedHoles
+import ./laws/CheckerKeepsLocalKeys.bend as CheckerKeepsLocalKeys
 import ./laws/ScopeRulesSeeTheirInputs.bend as ScopeRulesSeeTheirInputs
 import ./laws/ScopeWalksWholeTree.bend as ScopeWalksWholeTree
 import ./laws/SettingReportsUnknownNames.bend as SettingReportsUnknownNames

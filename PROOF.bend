@@ -85,6 +85,8 @@ import ./proofs/ClosedReportsBinderlessLaws.bend as PClosedReportsBinderlessLaws
 import ./proofs/CodeRulesIgnoreCommentsAndStrings.bend as PCodeRulesIgnoreCommentsAndStrings
 import ./proofs/ConcatEither.bend as PConcatEither
 import ./proofs/ConcatPush.bend as PConcatPush
+import ./proofs/GoalReadsNamedHoles.bend as PGoalReadsNamedHoles
+import ./proofs/CheckerKeepsLocalKeys.bend as PCheckerKeepsLocalKeys
 import ./proofs/ConcatReportsAppendingRecursion.bend as PConcatReportsAppendingRecursion
 import ./proofs/ConcatReportsContinuationAppend.bend as PConcatReportsContinuationAppend
 import ./proofs/ConcatViaName.bend as PConcatViaName
