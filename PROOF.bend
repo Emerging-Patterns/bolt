@@ -135,6 +135,9 @@ import ./proofs/RoleThunk.bend as PRoleThunk
 import ./proofs/ScopeConcatCont.bend as PScopeConcatCont
 import ./proofs/ScopeExemptionsFollowPaths.bend as PScopeExemptionsFollowPaths
 import ./proofs/SpaceReportsBlanksAndWidth.bend as PSpaceReportsBlanksAndWidth
+import ./proofs/SnapshotPrefersBuffers.bend as PSnapshotPrefersBuffers
+import ./proofs/SnapshotNormalizesPaths.bend as PSnapshotNormalizesPaths
+import ./proofs/ProofFollowupPreservesDiagnostics.bend as PProofFollowupPreservesDiagnostics
 import ./proofs/StrictReportsEagerSelfCalls.bend as PStrictReportsEagerSelfCalls
 import ./proofs/StringsReportLongLiteralArms.bend as PStringsReportLongLiteralArms
 import ./proofs/TailReportsNonTailCalls.bend as PTailReportsNonTailCalls
