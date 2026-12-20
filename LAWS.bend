@@ -110,6 +110,7 @@ import ./laws/ExemptPathsYieldNoFindings.bend as ExemptPathsYieldNoFindings
 import ./laws/ForeignReportsMissingBackend.bend as ForeignReportsMissingBackend
 import ./laws/FromrevExempt.bend as FromrevExempt
 import ./laws/FromrevReportsReversedStringBuild.bend as FromrevReportsReversedStringBuild
+import ./laws/SuggestReportsOnlyAccepted.bend as SuggestReportsOnlyAccepted
 import ./laws/FuelReportsLiteralBudgets.bend as FuelReportsLiteralBudgets
 import ./laws/HoleReportsEachTodo.bend as HoleReportsEachTodo
 import ./laws/IndexReportsGetsInRecursion.bend as IndexReportsGetsInRecursion

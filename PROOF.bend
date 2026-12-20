@@ -110,6 +110,7 @@ import ./proofs/PutReportsMapPutCalls.bend as PPutReportsMapPutCalls
 import ./proofs/RewalkReportsRepeatedWalks.bend as PRewalkReportsRepeatedWalks
 import ./proofs/RoleClosed.bend as PRoleClosed
 import ./proofs/RoleClosedExempt.bend as PRoleClosedExempt
+import ./proofs/SuggestReportsOnlyAccepted.bend as PSuggestReportsOnlyAccepted
 import ./proofs/RoleConcat.bend as PRoleConcat
 import ./proofs/RoleDoc.bend as PRoleDoc
 import ./proofs/RoleDocExempt.bend as PRoleDocExempt
