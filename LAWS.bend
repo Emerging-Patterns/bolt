@@ -60,6 +60,8 @@ import ./laws/OutputCodesMapOneToOne.bend as OutputCodesMapOneToOne
 import ./laws/OutputFindingFormatHolds.bend as OutputFindingFormatHolds
 import ./laws/OutputUnreadablePathReported.bend as OutputUnreadablePathReported
 import ./laws/PackageDirs.bend as PackageDirs
+import ./laws/ExplainRetainsReport.bend as ExplainRetainsReport
+import ./laws/ExplainTracksArgumentPath.bend as ExplainTracksArgumentPath
 import ./laws/PackagesScoped.bend as PackagesScoped
 import ./laws/ScopeConfigIsNeverLinted.bend as ScopeConfigIsNeverLinted
 import ./laws/ScopeLawsGovernPackage.bend as ScopeLawsGovernPackage

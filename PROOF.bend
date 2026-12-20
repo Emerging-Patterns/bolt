@@ -60,6 +60,8 @@ import ./proofs/BracketsPairUp.bend as PBracketsPairUp
 import ./proofs/BinderReadsBindingForms.bend as PBinderReadsBindingForms
 import ./proofs/BinderFindsPositions.bend as PBinderFindsPositions
 import ./proofs/OutlineLooksUpItems.bend as POutlineLooksUpItems
+import ./proofs/ExplainRetainsReport.bend as PExplainRetainsReport
+import ./proofs/ExplainTracksArgumentPath.bend as PExplainTracksArgumentPath
 import ./proofs/LexerCutsTokens.bend as PLexerCutsTokens
 import ./proofs/TreeReadsStatements.bend as PTreeReadsStatements
 import ./proofs/WordFindsNameAtCursor.bend as PWordFindsNameAtCursor
