@@ -39,3 +39,12 @@ Nothing found is an error message naming every directory it looked in and the
 checkout binary it looked for. `tests/locate.js`, off the repo root, drives
 all of this with a made-up home and PATH and then starts a real session on
 what it resolved; `tests/bare.bend` runs it in the gate.
+
+## Proof actions
+
+Use a Bolt binary with proof action support. In the Command Palette, run **Bend: Show
+Proof Goal**, **Bend: Suggest Proof** or **Bend: Explain File**. Put the cursor
+on a named hole to select it. Select a conclusion or quantified signature
+and run **Bend: Find Laws in Open Files** to search synchronized documents.
+Results appear in the Bend proof actions output channel. Commands leave the
+source unchanged. Configure the executable in user settings.
