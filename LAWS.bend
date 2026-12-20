@@ -160,6 +160,11 @@ import ./laws/WrapReportsBrokenHeaderShape.bend as WrapReportsBrokenHeaderShape
 import ./laws/LspAnswersEachRequestOnce.bend as LspAnswersEachRequestOnce
 import ./laws/LspCheckerNeverRunsMain.bend as LspCheckerNeverRunsMain
 import ./laws/LspDiagnosticsMatchCli.bend as LspDiagnosticsMatchCli
+import ./laws/AgentActions.bend as AgentActions
+import ./laws/GoalDiscoveryStopsAtMatch.bend as GoalDiscoveryStopsAtMatch
+import ./laws/ProofActionBoundaries.bend as ProofActionBoundaries
+import ./laws/LspProofActionsRequireId.bend as LspProofActionsRequireId
+import ./laws/IsolatedActions.bend as IsolatedActions
 import ./laws/LspFramesCountBytes.bend as LspFramesCountBytes
 import ./laws/LspNavigationUsesBinder.bend as LspNavigationUsesBinder
 import ./laws/LspPositionsUseNegotiatedEncoding.bend as LspPositionsUseNegotiatedEncoding

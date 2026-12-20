@@ -7,6 +7,8 @@ written in Bend, with a VS Code extension.
   leftover holes, whitespace, double recursion under `Bool.pick`, and laws
   that reach every def (IO included). A `bolt.bend` at the project root says
   which rules, and how hard (off, warn, error), oxlint-style by group.
+- [Proof actions](src/agent/README.md) include `bolt find`, `bolt explain`,
+  `bolt goal` and `bolt suggest`. Each supports `--json`.
 - `bolt format` formats the files (`--check`: list the ones it would
   change, and exit 1 if any).
 - `bolt lsp` is the language server: the checker's errors on open and save,
