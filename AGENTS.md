@@ -109,12 +109,14 @@ Design specs and plans are not kept in this repo; they live under
   proved only in part says so in its prose.
 - New proveable behavior is a new law file, then its proof. Watch
   `bend PROOF.bend` fail, then prove.
-- `bolt` (src/README.md) runs at the end of the gate, every rule an error
-  by the root bolt.bend: keep it clean. The binary the gate lints with is the
-  one `tests/bare.bend` has just built from this tree, never whatever `bolt`
-  happens to be on the PATH: a bolt from an older release answers `clean` to
-  findings it does not implement yet, and a `bin/bolt.bin` left over from an
-  older build answers `clean` to nearly everything.
+- `bolt` (src/README.md) runs at the end of the gate at the levels the root
+  bolt.bend sets: every group and `closed` an error, `coverage` a warning,
+  `tail` off. Leave no errors and add no warnings. The binary the gate lints
+  with is the one `tests/bare.bend` has just built from this tree, never
+  whatever `bolt` happens to be on the PATH: a bolt from an older release
+  answers `clean` to findings it does not implement yet, and a
+  `bin/bolt.bin` left over from an older build answers `clean` to nearly
+  everything.
   Every top-level def, type and law gets a comment right above it (helpers
   named `x.go` ride on x's); a parameter that is there to be ignored starts
   with `_`;
@@ -136,12 +138,15 @@ Design specs and plans are not kept in this repo; they live under
 
 ## Bend gotchas (each one cost a failed check here)
 
-- A template cannot destructure its own `~` argument ("an undestructed
-  scrutinee"): pass it to a plain accessor def that destructures it.
+Bend moves, and a gotcha can stop being true. The ones about the checker were
+last tried on bend 2.0.41: when one gets in your way, try it before you work
+around it, and fix it here if it is wrong.
+
+- A template cannot destructure or match on its own `~` argument ("an
+  annotated term (cannot infer)"): pass it to a plain accessor def that
+  destructures it.
 - Argument quantities are part of a function type: a field typed
   `@+i:U32 -> U32` only takes defs declared `(+i: U32)`.
-- A template is not checked until something instantiates it: every template
-  needs a use that calls it (a law is enough).
 - User code may not call a law before its def is filled, so Base's mutually
   recursive arm/go lemma shape does not work here. Give the arm the induction
   hypothesis as a parameter, and erase its other arguments (`for -at`) so the
@@ -153,15 +158,18 @@ Design specs and plans are not kept in this repo; they live under
   branches on a computed value either folds the branch into a non-recursive
   helper that returns the next state (json/lex.bend), or hands the helper a
   continuation closure `rest` (Base's App.loop).
-- A self-call must shrink one argument, the same one every time: a rose tree
-  over `List<T>` does not pass. Keep the cells inside the type (json/value.bend).
+- The termination check reads a self-call's arguments left to right: each is
+  passed unchanged until one shrinks, and the ones after it are free. So
+  `f(k, p)` passes, `f(1n+k, p)` does not, and `ack(a, ack(1n+a, b))` passes.
+  Put the argument that shrinks first where you can: `send_all(replies, h)`.
+- A rose tree over `List<T>` passes as one def over the list that takes the
+  child apart in the same pattern (`case Con{Rose{v, kids}, t}`). A def for
+  the node and another for the list is mutual recursion.
 - A big `Nat` literal is fine: `100000n` checks, compiles and runs on both
   lanes (bend 2.0.25; the compiler emits `U32.to_nat` for one past `256n`).
   What overflows is the checker comparing a closed `U32.to_nat(100000)` in a
   law or proof: it expands the call in unary. Where a law must name a big
   Nat, write the literal (see `limit` in src/lint/plan.bend).
-- The argument that shrinks must be the first live (non-template) one:
-  `send_all(replies, h)` passes, `send_all(h, replies)` does not.
 - `Bool.pick`, `Bool.and`, `Bool.or`, `&&` and `||` are defs, so every
   argument is evaluated before the call. Never put a different recursive call
   in each branch (that is exponential; `bolt`'s `pick` rule catches it), and
@@ -186,13 +194,15 @@ Design specs and plans are not kept in this repo; they live under
   a per-token pick runs for every token (bind's notes were 20 s that way,
   20 ms as one pass). `bolt`'s `strict` rule (pedantic) catches the Bool.and/or shape.
 - A destructure or a `match` needs a variable, never a call:
-  `Out{a, b} = f(x)` is "a match cannot scrutinize a computed value"; bind the
-  call first, or take it apart in a helper that receives it as a parameter.
+  `Out{a, b} = f(x)` is "a match cannot scrutinize a computed value", and
+  binding the call first is "a match cannot scrutinize a local binder". Take
+  it apart in a helper that receives it as a parameter.
 - `+x` on a pattern variable that a later row refines can fail with "an
   annotated term (cannot infer)": alias it, `+r = {rest : Tree.Node}`, and
-  use `r`. A record literal in a `+` let may need the same: `{R{..} : R}`.
-- Only a do-block has typed lets (`x : T = v`); elsewhere annotate with
-  braces, `{v : T}`. A typed do-bind may be reusable: `+n : U32 <- m`.
+  use `r`. A record literal in a `+` let may need the same: `{R{..} : R}`,
+  or `+r : R = R{..}`.
+- A let may carry its type anywhere (`x : T = v`), and in a do-block it must.
+  A typed do-bind may be reusable: `+n : U32 <- m`.
 - `Kind` is a keyword: no type of that name.
 - `bend x.bend` runs main after checking. To check only, `bend <file.bend> --check-only` (or `bend x.bend -o t.js`).
 - A foreign effect `def a.b(..) -> IO(T)` with `import "./x.c"` and
@@ -226,9 +236,8 @@ Design specs and plans are not kept in this repo; they live under
   foreign implementation is imported only by the entry (main.bend,
   src/lsp/run.bend). `bend main.bend --check-only` prints SOME PROOFS FAIL,
   as any entry that reaches foreign effects does.
-- A pair `A & B` is never `Data`: a list of pairs is `List<&1, A & B>`.
-- `x.of` and `x_of` mangle to the same C name ("two names mangle to
-  FID_.."): never both in one module.
+- A pair `A & B` is not `Data`: a list of pairs is `List<&1, A & B>`, or
+  `List<&2, +Sigma<A, _ => B>>` when the pairs must be reusable.
 - Interpreted (`bend <file>`, which is how `ez test` runs a test), a program
   overflows its stack on long strings (~65KB) and on this tree's larger
   proofs. The ez this flake pins reads no `# lanes:` header, so such a test

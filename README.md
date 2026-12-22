@@ -18,7 +18,7 @@ written in Bend, with a VS Code extension.
 ## Install
 
 bolt needs Bend 2.0.38 or later (its runtime options go between `+RTS` and
-`-RTS`); it is built and checked on Bend 2.0.38, the version `flake.lock`
+`-RTS`); it is built and checked on Bend 2.0.41, the version `flake.lock`
 pins. Any install of it will do: the one
 `curl -fsSL https://bend-lang.com/install.sh | sh` installs, one from nix, or
 one built from source. You do not need ez or nix. Building bolt needs clang
