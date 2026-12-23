@@ -11,6 +11,7 @@ foreign defs missing a lane, and laws that reach every def (IO included). Instal
 
     bolt check          every .bend file under the current directory
     bolt check a.bend   the files given
+    bolt check --json   the findings as one line of JSON
     bolt format         format the files (--check: list the ones it would)
     bolt lsp            the language server
     bolt help           usage (bolt alone prints it to stderr, exit 2)
@@ -18,7 +19,9 @@ foreign defs missing a lane, and laws that reach every def (IO included). Instal
 Each finding is one line, `path:line:col: level: CODE: message`, with line
 and column 1-based so a terminal can jump to it; then `clean` or the counts.
 `CODE` is the rule's stable id (`S003` is `wrap`). In an editor the same
-finding is source `bolt(style:wrap)` and code `S003`.
+finding is source `bolt(style:wrap)` and code `S003`. `bolt check --json`
+prints the same findings as one JSON object (`lint/report.bend`,
+`laws/OutputJsonListsFindings.bend`), with the same exit code.
 A path that cannot be read, a missing file or a directory named on the
 command line, is a `read` finding (`Cannot read this file.`), graded with
 correctness. The exit code is 1 when anything was an error. `nix profile install

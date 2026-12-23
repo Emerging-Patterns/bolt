@@ -20,10 +20,15 @@
 # laws/LargeRunParsesInBatches.bend): the same findings, in less memory.
 # Once every rule has run and each finding is graded, the noqa comments
 # (src/noqa.bend) silence what they name, and then the `noqa` rule reports
-# the comments that silenced nothing.
+# the comments that silenced nothing. `bolt check --json` plans the same
+# findings and status (`plan.as`), printed as one JSON object
+# (src/lint/report.bend).
 import Base
+import ezjson@1.5.0.0/main.bend as Ezjson
+import ezjson@1.5.0.0/src/value.bend as J
 import ../lazy/lazy.bend as Lazy
 import ./world.bend as W
+import ./report.bend as Report
 import ../finding.bend as F
 import ../src.bend as Src
 import ../role.bend as Role
@@ -946,3 +951,21 @@ def show_all(gs: List<&2, F.Graded>) -> List<&2, String>:
 def plan(+world: W.World) -> Plan:
   +gs = final.run(world)
   Plan{List.append(&2, String, show_all(gs), [summary(gs)]), Bool.pick(U32, has_error(gs), 1, 0)}
+
+# the findings as `--json` prints them, with their counts
+def report(+gs: List<&2, F.Graded>) -> J.Json:
+  Report.of(errors(gs), warnings(gs), gs)
+
+# `bolt check --json` over a World: the findings `plan` prints, as one line
+# of JSON, and the same exit status
+def plan.json(+world: W.World) -> Plan:
+  +gs = final.run(world)
+  Plan{[Ezjson.print(report(gs))], Bool.pick(U32, has_error(gs), 1, 0)}
+
+# `bolt check` over a World, told whether to print JSON
+def plan.as(json: Bool, +world: W.World) -> Plan:
+  match json:
+    case True{}:
+      plan.json(world)
+    case False{}:
+      plan(world)
