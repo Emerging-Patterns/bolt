@@ -43,6 +43,7 @@ import ./proofs/NoqaReportsStaleComments.bend as PNoqaReportsStaleComments
 import ./proofs/NoqaSilencesNamedFindings.bend as PNoqaSilencesNamedFindings
 import ./proofs/OutputCodesMapOneToOne.bend as POutputCodesMapOneToOne
 import ./proofs/OutputFindingFormatHolds.bend as POutputFindingFormatHolds
+import ./proofs/OutputJsonListsFindings.bend as POutputJsonListsFindings
 import ./proofs/OutputUnreadablePathReported.bend as POutputUnreadablePathReported
 import ./proofs/PackageDirs.bend as PPackageDirs
 import ./proofs/PackagesScoped.bend as PPackagesScoped

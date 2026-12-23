@@ -27,13 +27,13 @@ def Laws.cli_error_exits(av, ee, h, h_help):
 def Laws.cli_runs(av, m, c, cs, h, h_ver, h_cmd):
   e = Equal.sym(Result<&2, &2, Shake.ParseErr, Shake.Matched>, Args.parse(av), Done{m}, h)
   %e : {Args.out(_)
-    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m)), Args.files(m)} : Args.Out}
+    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m), Args.jsons(m)), Args.files(m)} : Args.Out}
   v = Equal.sym(Bool, Shake.on(m, "version"), False{}, h_ver)
   %v : {Args.out.run(_, m)
-    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m)), Args.files(m)} : Args.Out}
+    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m), Args.jsons(m)), Args.files(m)} : Args.Out}
   p = Equal.sym(List<&2, String>, Shake.path_of(m), c <> cs, h_cmd)
   %p : {Args.out.go(_, m)
-    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m)), Args.files(m)} : Args.Out}
+    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m), Args.jsons(m)), Args.files(m)} : Args.Out}
   {==}
 
 def Laws.cli_no_command(av, m, h, h_ver, h_cmd):
@@ -59,13 +59,14 @@ law cli.go:
   for ha: {Shake.at(m, Shake.path_of(m)) == Some{s} : Maybe<&2, Shake.Matched>}
   for hf: {Shake.get_all(s, "files") == fs : List<&2, String>}
   for hv: {Shake.on(m, "version") == False{} : Bool}
-  {Args.out(Args.parse(av)) == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m)), fs} : Args.Out}
+  {Args.out(Args.parse(av))
+    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m), Args.jsons(m)), fs} : Args.Out}
 
 def cli.go(av, m, s, c, cs, fs, hp, hs, ha, hf, hv):
   f = Equal.trans(List<&2, String>, Args.files(m), Shake.get_all(s, "files"), fs,
     Laws.cli_files(m, s, ha), hf)
   %f : {Args.out(Args.parse(av))
-    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m)), _} : Args.Out}
+    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m), Args.jsons(m)), _} : Args.Out}
   Laws.cli_runs(av, m, c, cs, hp, hv, hs)
 
 def Laws.cli_bare(m, hp, hs, hv):
@@ -83,8 +84,22 @@ law cli.checks:
 
 def cli.checks(m, s, b, ha, hc):
   a = Equal.sym(Maybe<&2, Shake.Matched>, Shake.at(m, Shake.path_of(m)), Some{s}, ha)
-  %a : {Args.checks.at(_) == b : Bool}
+  %a : {Args.given(_, "check") == b : Bool}
   hc
+
+# and whether it was given `--json`
+law cli.jsons:
+  for +m: Shake.Matched
+  for +s: Shake.Matched
+  for -b: Bool
+  for ha: {Shake.at(m, Shake.path_of(m)) == Some{s} : Maybe<&2, Shake.Matched>}
+  for hj: {Shake.on(s, "json") == b : Bool}
+  {Args.jsons(m) == b : Bool}
+
+def cli.jsons(m, s, b, ha, hj):
+  a = Equal.sym(Maybe<&2, Shake.Matched>, Shake.at(m, Shake.path_of(m)), Some{s}, ha)
+  %a : {Args.given(_, "json") == b : Bool}
+  hj
 
 def Laws.cli_format(fs, _h, m, s, hp, hs, ha, hf, hv, hc):
   %cli.checks(m, s, False{}, ha, hc) : {Args.out(Args.parse("format" <> fs)) == Args.Go{Args.CFormat{_}, fs} : Args.Out}
@@ -95,11 +110,19 @@ def Laws.cli_format_check(fs, _h, m, s, hp, hs, ha, hf, hv, hc):
     {Args.out(Args.parse("format" <> "--check" <> fs)) == Args.Go{Args.CFormat{_}, fs} : Args.Out}
   cli.go("format" <> "--check" <> fs, m, s, "format", [], fs, hp, hs, ha, hf, hv)
 
-def Laws.cli_check(fs, _h, m, s, hp, hs, ha, hf, hv):
+def Laws.cli_check(fs, _h, m, s, hp, hs, ha, hf, hv, hj):
+  %cli.jsons(m, s, False{}, ha, hj) : {Args.out(Args.parse("check" <> fs)) == Args.Go{Args.CCheck{_}, fs} : Args.Out}
   cli.go("check" <> fs, m, s, "check", [], fs, hp, hs, ha, hf, hv)
 
-def Laws.cli_check_raw(fs, m, s, hp, hs, ha, hf, hv):
+def Laws.cli_check_raw(fs, m, s, hp, hs, ha, hf, hv, hj):
+  %cli.jsons(m, s, False{}, ha, hj) :
+    {Args.out(Args.parse("check" <> "--" <> fs)) == Args.Go{Args.CCheck{_}, fs} : Args.Out}
   cli.go("check" <> "--" <> fs, m, s, "check", [], fs, hp, hs, ha, hf, hv)
+
+def Laws.cli_check_json(fs, _h, m, s, hp, hs, ha, hf, hv, hj):
+  %cli.jsons(m, s, True{}, ha, hj) :
+    {Args.out(Args.parse("check" <> "--json" <> fs)) == Args.Go{Args.CCheck{_}, fs} : Args.Out}
+  cli.go("check" <> "--json" <> fs, m, s, "check", [], fs, hp, hs, ha, hf, hv)
 
 def Laws.cli_lsp(m, s, hp, hs, ha, hf, hv):
   cli.go(["lsp"], m, s, "lsp", [], [], hp, hs, ha, hf, hv)

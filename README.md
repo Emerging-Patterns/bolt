@@ -101,6 +101,7 @@ both (editors/vscode/README.md). After rebuilding bolt, run
 ```
 bolt check             every .bend file under the current directory
 bolt check a.bend      the files given
+bolt check --json      the findings as one line of JSON, for a program to read
 bolt format            format every .bend file under the current directory
 bolt format --check    list the files that would change; exit 1 if any
 bolt lsp               the language server, over stdio, on the cores
@@ -110,6 +111,21 @@ bolt help              usage (`bolt` alone prints it to stderr and exits 2)
 
 Each finding is one line, `path:line:col: level: CODE: message`, then
 `clean` or the counts; the exit code is 1 when anything was an error.
+`--json` prints the same findings, in the same order and with the same exit
+code, as one JSON object:
+
+```json
+{"errors":1,"warnings":0,"findings":[{"path":"a.bend","line":9,"column":4,"length":4,"level":"error","code":"C006","rule":"escape","message":"…"}]}
+```
+
+Lines and columns count from 1, and a `length` of 0 means to the end of the
+line. A later release may add keys, so skip the ones you do not know. To
+count findings by rule:
+
+```
+bolt check --json | jq '.findings | group_by(.rule) | map({(.[0].rule): length}) | add'
+```
+
 Bend's own checker runs in the editor, through `bolt lsp`; at a shell, run
 `bend file.bend --check-only`.
 

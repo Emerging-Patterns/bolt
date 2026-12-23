@@ -1,4 +1,4 @@
-# bolt accepts `bolt check [files]`, `bolt format [--check] [files]`,
+# bolt accepts `bolt check [--json] [files]`, `bolt format [--check] [files]`,
 # `bolt lsp`, `bolt help [cmd]`, `--help` and `--`; an argv parse error exits
 # 1, `help`, `--help` and `--version` exit 0, and `bolt` with no command
 # prints the usage to stderr and exits 2. What shake answers for each argv is
@@ -47,7 +47,8 @@ law cli_help_exits:
   {Args.out(Args.parse(av)) == Args.Stop{Args.Page{}, Args.help_text(ps), 0} : Args.Out}
 
 # LAW: every other argv that parses and selects a command runs it over the
-# files it bound, `format` told whether its `--check` was set
+# files it bound, `format` told whether its `--check` was set and `check`
+# whether its `--json` was
 law cli_runs:
   for +av: List<&2, String>
   for +m: Shake.Matched
@@ -57,7 +58,7 @@ law cli_runs:
   for h_ver: {Shake.on(m, "version") == False{} : Bool}
   for h_cmd: {Shake.path_of(m) == c <> cs : List<&2, String>}
   {Args.out(Args.parse(av))
-    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m)), Args.files(m)} : Args.Out}
+    == Args.Go{Args.command.at(String.join(c <> cs, "/"), Args.checks(m), Args.jsons(m)), Args.files(m)} : Args.Out}
 
 # LAW: an argv that parses, selects no command and asks no version prints
 # the usage to stderr and exits 2
@@ -83,7 +84,8 @@ law cli_bare:
 # `help`. shake's answer, the premises: `check` selects its command
 # (SHAKE-PARSE-4), the words bind its own `files` rest in order (SHAKE-TOK-3,
 # SHAKE-PARSE-3), read back by `at` and `get_all` (SHAKE-GET-1,
-# SHAKE-GET-2), and the root's `--version` is not set (SHAKE-GET-1)
+# SHAKE-GET-2), and neither the root's `--version` nor `check`'s `--json` is
+# set (SHAKE-GET-1)
 law cli_check:
   for +fs: List<&2, String>
   for h: {all_plain(fs) == True{} : Bool}
@@ -91,10 +93,11 @@ law cli_check:
   for +s: Shake.Matched
   for hp: {Args.parse("check" <> fs) == Done{m} : Result<&2, &2, Shake.ParseErr, Shake.Matched>}
   for hs: {Shake.path_of(m) == ["check"] : List<&2, String>}
-  for ha: {Shake.at(m, Shake.path_of(m)) == Some{s} : Maybe<&2, Shake.Matched>}
+  for +ha: {Shake.at(m, Shake.path_of(m)) == Some{s} : Maybe<&2, Shake.Matched>}
   for hf: {Shake.get_all(s, "files") == fs : List<&2, String>}
   for hv: {Shake.on(m, "version") == False{} : Bool}
-  {Args.out(Args.parse("check" <> fs)) == Args.Go{Args.CCheck{}, fs} : Args.Out}
+  for hj: {Shake.on(s, "json") == False{} : Bool}
+  {Args.out(Args.parse("check" <> fs)) == Args.Go{Args.CCheck{False{}}, fs} : Args.Out}
 
 # LAW: `bolt check -- word..` lints every word after the `--`. shake's
 # answer, the premises: as cli_check's, the words bound after `--`
@@ -105,10 +108,27 @@ law cli_check_raw:
   for +s: Shake.Matched
   for hp: {Args.parse("check" <> "--" <> fs) == Done{m} : Result<&2, &2, Shake.ParseErr, Shake.Matched>}
   for hs: {Shake.path_of(m) == ["check"] : List<&2, String>}
-  for ha: {Shake.at(m, Shake.path_of(m)) == Some{s} : Maybe<&2, Shake.Matched>}
+  for +ha: {Shake.at(m, Shake.path_of(m)) == Some{s} : Maybe<&2, Shake.Matched>}
   for hf: {Shake.get_all(s, "files") == fs : List<&2, String>}
   for hv: {Shake.on(m, "version") == False{} : Bool}
-  {Args.out(Args.parse("check" <> "--" <> fs)) == Args.Go{Args.CCheck{}, fs} : Args.Out}
+  for hj: {Shake.on(s, "json") == False{} : Bool}
+  {Args.out(Args.parse("check" <> "--" <> fs)) == Args.Go{Args.CCheck{False{}}, fs} : Args.Out}
+
+# LAW: `bolt check --json file..` lints the files and is told to print JSON.
+# shake's answer, the premises: as cli_check's, `--json` set on `check`
+# (SHAKE-GET-1)
+law cli_check_json:
+  for +fs: List<&2, String>
+  for h: {all_plain(fs) == True{} : Bool}
+  for +m: Shake.Matched
+  for +s: Shake.Matched
+  for hp: {Args.parse("check" <> "--json" <> fs) == Done{m} : Result<&2, &2, Shake.ParseErr, Shake.Matched>}
+  for hs: {Shake.path_of(m) == ["check"] : List<&2, String>}
+  for +ha: {Shake.at(m, Shake.path_of(m)) == Some{s} : Maybe<&2, Shake.Matched>}
+  for hf: {Shake.get_all(s, "files") == fs : List<&2, String>}
+  for hv: {Shake.on(m, "version") == False{} : Bool}
+  for hj: {Shake.on(s, "json") == True{} : Bool}
+  {Args.out(Args.parse("check" <> "--json" <> fs)) == Args.Go{Args.CCheck{True{}}, fs} : Args.Out}
 
 # LAW: `bolt format file..` formats the files, when no word is a flag, `--`
 # or `help` (none at all formats the tree). shake's answer, the premises: as
@@ -186,13 +206,15 @@ law cli_files_optional:
   {Args.spec.files(help) == Shake.rest("files", help, False{}, None{}, []) : Shake.Arg}
 
 # bolt's program as shake is handed it, written out: the program `bolt` with
-# its `--version` flag, and the commands `check`, `format`
-# (with its `--check` flag) and `lsp`, each word and each help line.
+# its `--version` flag, and the commands `check` (with its `--json` flag),
+# `format` (with its `--check` flag) and `lsp`, each word and each help line.
 # Law vocabulary: bolt never calls it
 def cli.program() -> Shake.Cli:
   Shake.app("bolt", "A linter, checker and language server for Bend 2.", Some{Args.version()},
     [Shake.flag("version", None{}, Some{"version"}, "Print the version")],
-    [Shake.sub("check", "Lint files", [Shake.rest("files", "Files to lint", False{}, None{}, [])], []),
+    [Shake.sub("check", "Lint files",
+       [Shake.flag("json", None{}, Some{"json"}, "Print the findings as one line of JSON"),
+        Shake.rest("files", "Files to lint", False{}, None{}, [])], []),
      Shake.sub("format", "Format files",
        [Shake.flag("check", None{}, Some{"check"}, "List the files that would change and write nothing"),
         Shake.rest("files", "Files to format", False{}, None{}, [])], []),

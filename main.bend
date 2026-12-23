@@ -1,8 +1,8 @@
 # bolt: a linter, checker and language server for Bend 2.
 #
-# The one binary. Shake parses the line: `check`, or a word that is no
-# subcommand, or nothing, lints the files named after it (every `.bend` file
-# under the current directory when none are); `format` formats them, or with
+# The one binary. Shake parses the line: `check` lints the files named after
+# it (every `.bend` file under the current directory when none are), and with
+# `--json` prints the findings as JSON; `format` formats them, or with
 # `--check` lists the ones it would; `lsp` serves an editor over stdio (and
 # runs Bend's checker on its files); `help` (or `--help`) prints usage;
 # `--version` prints the release and the short commit when the build has
@@ -24,8 +24,8 @@ import ./src/stop.bend as Stop
 # what a subcommand runs, over the files after it
 def dispatch(cmd: Args.Cmd, paths: List<&2, String>) -> IO(Unit):  # noqa: L001 IO driver
   match cmd:
-    case Args.CCheck{}:
-      Lint.run(paths)
+    case Args.CCheck{json}:
+      Lint.run(json, paths)
     case Args.CLsp{}:
       Lsp.run()
     case Args.CFormat{check}:

@@ -58,6 +58,7 @@ import ./laws/NoqaReportsStaleComments.bend as NoqaReportsStaleComments
 import ./laws/NoqaSilencesNamedFindings.bend as NoqaSilencesNamedFindings
 import ./laws/OutputCodesMapOneToOne.bend as OutputCodesMapOneToOne
 import ./laws/OutputFindingFormatHolds.bend as OutputFindingFormatHolds
+import ./laws/OutputJsonListsFindings.bend as OutputJsonListsFindings
 import ./laws/OutputUnreadablePathReported.bend as OutputUnreadablePathReported
 import ./laws/PackageDirs.bend as PackageDirs
 import ./laws/PackagesScoped.bend as PackagesScoped

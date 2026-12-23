@@ -116,8 +116,9 @@ def fill(paths: List<&2, String>) -> IO(W.World):  # noqa: L001 IO driver
     cwd : String <- WalkDisk.cwd()
     fill.from(paths, cwd)
 
-# the linter, over the files given, or the tree below
-def run(paths: List<&2, String>) -> IO(Unit):  # noqa: L001 IO driver
+# the linter, over the files given, or the tree below, told whether to print
+# JSON
+def run(json: Bool, paths: List<&2, String>) -> IO(Unit):  # noqa: L001 IO driver
   do IO<Unit>:
     world : W.World <- fill(paths)
-    exec(Plan.plan(world))
+    exec(Plan.plan.as(json, world))

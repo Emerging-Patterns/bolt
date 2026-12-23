@@ -100,7 +100,9 @@ def version() -> String:
 def spec() -> Shake.Cli:
   Shake.app("bolt", "A linter, checker and language server for Bend 2.", Some{version()},
     [Shake.flag("version", None{}, Some{"version"}, "Print the version")],
-    [Shake.sub("check", "Lint files", [spec.files("Files to lint")], []),
+    [Shake.sub("check", "Lint files",
+       [Shake.flag("json", None{}, Some{"json"}, "Print the findings as one line of JSON"),
+        spec.files("Files to lint")], []),
      Shake.sub("format", "Format files",
        [Shake.flag("check", None{}, Some{"check"}, "List the files that would change and write nothing"),
         spec.files("Files to format")], []),
@@ -118,20 +120,22 @@ def help_text(path: List<&2, String>) -> String:
 def err_text(e: Shake.ParseErr) -> String:
   Shake.err_text(spec(), e)
 
-# a subcommand; format carries whether it only checks
+# a subcommand; check carries whether it prints JSON, and format whether it
+# only checks
 type Cmd is Data:
-  CCheck{}
+  CCheck{json: Bool}
   CLsp{}
   CFormat{check: Bool}
 
-# a subcommand by its name: `lsp`, or else `check`
-def command(+name: String) -> Cmd:
-  Bool.pick(Cmd, String.eq(name, "lsp"), CLsp{}, CCheck{})
+# a subcommand by its name and whether `--json` was set: `lsp`, or else
+# `check`, which takes the flag
+def command(+name: String, json: Bool) -> Cmd:
+  Bool.pick(Cmd, String.eq(name, "lsp"), CLsp{}, CCheck{json})
 
-# a subcommand by its name and whether `--check` was set: `format` takes the
-# flag, every other name is as `command` reads it
-def command.at(+name: String, check: Bool) -> Cmd:
-  Bool.pick(Cmd, String.eq(name, "format"), CFormat{check}, command(name))
+# a subcommand by its name and whether `--check` and `--json` were set:
+# `format` takes the first, every other name is as `command` reads it
+def command.at(+name: String, check: Bool, json: Bool) -> Cmd:
+  Bool.pick(Cmd, String.eq(name, "format"), CFormat{check}, command(name, json))
 
 # where a line that stops puts its text
 type Stream is Data:
@@ -159,18 +163,22 @@ def files.at(sel: Maybe<&2, Shake.Matched>, +m: Shake.Matched) -> List<&2, Strin
 def files(+m: Shake.Matched) -> List<&2, String>:
   files.at(Shake.at(m, Shake.path_of(m)), m)
 
-# whether the selected command was given `--check`: read from its own
-# Matched, as its files are; no command selected has no such flag
-def checks.at(sel: Maybe<&2, Shake.Matched>) -> Bool:
+# whether the selected command was given a flag: read from its own Matched,
+# as its files are; no command selected has no such flag
+def given(sel: Maybe<&2, Shake.Matched>, +flag: String) -> Bool:
   match sel:
     case Some{s}:
-      Shake.on(s, "check")
+      Shake.on(s, flag)
     case None{}:
       False{}
 
 # whether a successful parse set `--check` on the command it selected
 def checks(+m: Shake.Matched) -> Bool:
-  checks.at(Shake.at(m, Shake.path_of(m)))
+  given(Shake.at(m, Shake.path_of(m)), "check")
+
+# whether a successful parse set `--json` on the command it selected
+def jsons(+m: Shake.Matched) -> Bool:
+  given(Shake.at(m, Shake.path_of(m)), "json")
 
 # a successful parse given the command path it selected: the usage on
 # stderr and exit 2 when it selected none, else that command over its files
@@ -179,7 +187,7 @@ def out.go(path: List<&2, String>, +m: Shake.Matched) -> Out:
     case Nil{}:
       Stop{Err{}, help_text([]), 2}
     case Con{c, cs}:
-      Go{command.at(String.join(c <> cs, "/"), checks(m)), files(m)}
+      Go{command.at(String.join(c <> cs, "/"), checks(m), jsons(m)), files(m)}
 
 # a successful parse: the version, or what its command path does
 def out.run(ask: Bool, +m: Shake.Matched) -> Out:
