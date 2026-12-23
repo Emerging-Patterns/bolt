@@ -35,12 +35,12 @@ A `#|` equality for a proveable claim is a bug. The root `LAWS.bend` and
   reads are not tests, so they live beside it -- `src/lsp/fixtures/`, not
   `src/lsp/tests/fixtures/`.
 - nix sees tracked files only: `git add` before `nix flake check`.
-- Releases: conventional commits on main open a release-please PR; squash-merge
-  it like any other (merge commits are off) and release-please tags `vX.Y.Z`
-  and opens the GitHub Release from the squash commit. Do not also run
-  github-release for those tags. `tag.yml` is the workflow_dispatch escape
-  hatch (rewrites the version files, then tags); `publish.yml` is the hub
-  upload (see Conventions).
+- Releases: conventional commits on main open a release-please PR. Merging it
+  (squash; merge commits are off) tags `vX.Y.Z`, opens the GitHub Release and
+  uploads that tag to the Bend hub, so a human merges it (see Conventions).
+  Do not also run github-release for those tags. `tag.yml` is the
+  workflow_dispatch escape hatch (rewrites the version files, then tags, and
+  uploads nothing).
 - Never publish the VS Code extension to the marketplace unasked.
 
 ## The gate
@@ -87,8 +87,8 @@ warning), and checks.lsp is where CI sees the language server answer:
 release for `tests/bare.bend`; under it `src/lsp/tests/checker.bend` runs
 interpreted and overflows the stack on this tree's larger proofs, so its
 verdict is checks.lsp's. `main` requires the `check / check` job
-(ruleset "main: require ci"); release-please PRs get no CI run, so an admin
-merges them through the ruleset's pull-request bypass.
+(ruleset "main: require ci"), release-please PRs included: the release-please
+workflow starts `ci.yml` on their branch.
 
 **ez is not a prerequisite for bolt.**
 `bend main.bend -o bin/bolt.bin` is the entire build: no ez, no nix.
@@ -129,12 +129,14 @@ Design specs and plans are not kept in this repo; they live under
   (CPU event loop only). Only pure code may sit under a `!` call.
 - Never `bend --publish`, and never `ez publish`: both upload to the public
   hub, and an upload is public and cannot be taken back. An agent does not
-  publish bolt, in CI or on a machine, and does not ask to be allowed to: the
-  one way bolt reaches the hub is a human running `.github/workflows/publish.yml`
-  from Actions on an existing tag, and that dispatch *is* the ask. Nothing
-  else in this repo uploads anything. release-please opens the GitHub Release
-  on merge; publish stays a manual hub upload. To exercise the publish path
-  without publishing, point it at a dead port: `BEND_HUB=http://127.0.0.1:1`.
+  publish bolt, in CI or on a machine, and does not ask to be allowed to. Two
+  things upload it, and a human does both: merging the release-please PR
+  (`release-please.yml` publishes the tag it cuts), and running
+  `.github/workflows/publish.yml` from Actions on an existing tag, to retry an
+  upload that failed (its `dry-run` checks everything and uploads nothing). So
+  an agent does not merge a release PR, turn on auto-merge for one, or re-run
+  a failed publish job. To exercise the publish path on a machine without
+  publishing, point it at a dead port: `BEND_HUB=http://127.0.0.1:1`.
 
 ## Bend gotchas (each one cost a failed check here)
 
