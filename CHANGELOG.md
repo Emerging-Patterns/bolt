@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.68.0](https://github.com/Emerging-Patterns/bolt/compare/v1.67.0...v1.68.0) (2026-12-23)
+
+
+### Features
+
+* **cli:** bolt check --json prints the findings as JSON ([#415](https://github.com/Emerging-Patterns/bolt/issues/415)) ([eba4da2](https://github.com/Emerging-Patterns/bolt/commit/eba4da204a492fd0d8d7321d35a7dd69df721d85))
+
 ## [1.67.0](https://github.com/Emerging-Patterns/bolt/compare/v1.66.0...v1.67.0) (2026-11-16)
 
 
