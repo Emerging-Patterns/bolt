@@ -72,7 +72,7 @@ unset group has its default. The groups:
 | `correctness` | `hole` `pick` `arms` `escape` `setting`                                | error   |
 | `suspicious`  | `unused` `idle` `spare` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
-| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` (`transcong`: opt-in) | warn |
+| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` (`transcong`: opt-in) | warn |
 | `laws`        | (`coverage`, `closed`: opt-in)                                         | warn    |
 | `pedantic`    | `foreign` `strict` `fuel` `index` `rewalk` `tail`                      | off     |
 
@@ -101,6 +101,7 @@ The stable codes, assigned once (do not renumber):
 | | | U019 | `idle` | | |
 | | | U020 | `spare` | S012 | `negate` |
 | | | | | S013 | `numeral` |
+| | | | | S014 | `glyph` |
 
 Letters: `C` correctness, `U` suspicious, `S` style, `L` laws, `P` pedantic,
 for the group a rule had when its code was assigned. A code names the rule,
@@ -659,6 +660,18 @@ statement.
   `U32.to_nat(0)` where the lemma says `U32.to_nat(x)`. Measured over 82
   public repos: 388 findings in 19 of them; of 30 read by hand, every one
   is the exact rewrite.
+- `glyph` — a `Char` written as its number where a literal says it: among the
+  significant tokens, `Chr`, `{`, a number in decimal digits alone and `}`,
+  right after one another, the number a printable ASCII char (32 to 126), a
+  tab, a newline or a carriage return. One finding on `Chr`. `Chr{10}` is
+  `'\n'` and `Chr{65}` is `'A'`, in a term and in a pattern
+  (`case Chr{10}:` is `case '\n':`); all 98 were checked equal both ways on
+  bend 2.0.41. The number makes the reader look the char up. Left alone: any
+  other number (`Chr{0}`, `Chr{27}`, `Chr{233}`), a `Chr` of anything but
+  digits (`Chr{n}`), a qualified name, and the shape in a string or a
+  comment. Exempt as `numeral` is: a law file, a proof file, a `law` and a
+  def that is a proof. Measured over 167 public repos: 1,145 findings in 26
+  of them; of 30 read by hand, every one is the exact rewrite.
 - `escape` — `\0` then a digit in a literal (`"\033"`). Bend has no octal
   escape: that is NUL followed by the digits. Write `\u{1B}`.
 - `strings` (perf) — a `match` over string-literal arms totalling more than 64
@@ -830,7 +843,7 @@ keeps the style, not by whether every finding is a defect. What they cover, and 
 | find where things are | `space` `wrap`, and `bolt format` | mechanical: one layout, a bounded width |
 | learn what an item is for | `doc` | a comment; measured, they are real ones |
 | carry a name in their head | `reach` | a name, or a shorter def |
-| decode a roundabout spelling | `blank` `negate` `numeral` (`transcong`: opt-in) | the plain word, the same value |
+| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` (`transcong`: opt-in) | the plain word, the same value |
 | trust a suppression | `noqa` | delete the stale comment |
 | hold a whole def in their head | `arity` `length` `depth` | a type for what travels together; a helper |
 

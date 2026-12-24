@@ -90,6 +90,8 @@ def tune.none(w, _sets):
       {==}
     case Rules.WNumeral{}:
       {==}
+    case Rules.WGlyph{}:
+      {==}
     case Rules.WEscape{}:
       {==}
     case Rules.WStrings{}:
