@@ -1998,6 +1998,31 @@ def inert.tail.lg(k, t, o, l, c, name, path, skip, kids, r2, ef, en, ik, ir):
     : List<&2, F.Finding>}
   {==}
 
+# a token before a rest the walk reads alike: whether the rest is an arm's body
+# is read alike too
+law inert.tail.next:
+  for +k: Lex.TokKind
+  for +rest: Tree.Node
+  for +name: String
+  for +path: String
+  for +en: {D1.inert.marked(name) == False{} : Bool}
+  for +e: {D1.inert.ok(rest) == True{} : Bool}
+  for ih: {Tail.walk(D1.inert.node(rest), name, path,
+      Bool.and(Calls.kind.colon(k), Tail.bare(D1.inert.node(rest), name)))
+    == Tail.walk(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(D1.inert.node(rest), name)))
+    : List<&2, F.Finding>}
+  {Tail.walk(D1.inert.node(rest), name, path, Bool.and(Calls.kind.colon(k), Tail.bare(D1.inert.node(rest), name)))
+    == Tail.walk(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))) : List<&2, F.Finding>}
+
+def inert.tail.next(k, rest, name, path, en, e, ih):
+  +sb = Tail.bare(D1.inert.node(rest), name)
+  +co = Calls.kind.colon(k)
+  Equal.trans(List<&2, F.Finding>, Tail.walk(D1.inert.node(rest), name, path, Bool.and(co, sb)),
+    Tail.walk(rest, name, path, Bool.and(co, sb)), Tail.walk(rest, name, path, Bool.and(co, Tail.bare(rest, name))),
+    ih,
+    Equal.cong(Bool, List<&2, F.Finding>, z => Tail.walk(rest, name, path, Bool.and(co, z)), sb,
+      Tail.bare(rest, name), inert.tail.bare(rest, name, en, e)))
+
 # tail's walk reads no string: a leaf's text is compared with the def's name
 # and with `Bool.pick`, which no string equals
 law inert.tail.walk:
@@ -2033,17 +2058,29 @@ def inert.tail.walk(n, name, path, skip, en, e):
                             inert.tail.walk(r2, name, path, False{}, en, M1.inert.and_r(D1.inert.ok(kids),
                               D1.inert.ok(r2), eg)))
                     case Tree.Leaf{x}:
-                      inert.tail.walk(rest, name, path, False{}, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
-                        D1.inert.ok(rest), e))
+                      inert.tail.next(k, rest, name, path, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
+                          D1.inert.ok(rest), e),
+                        inert.tail.walk(rest, name, path,
+                          Bool.and(Calls.kind.colon(k), Tail.bare(D1.inert.node(rest), name)), en,
+                          M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}), D1.inert.ok(rest), e)))
                     case Tree.Stmt{x, y, z}:
-                      inert.tail.walk(rest, name, path, False{}, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
-                        D1.inert.ok(rest), e))
+                      inert.tail.next(k, rest, name, path, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
+                          D1.inert.ok(rest), e),
+                        inert.tail.walk(rest, name, path,
+                          Bool.and(Calls.kind.colon(k), Tail.bare(D1.inert.node(rest), name)), en,
+                          M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}), D1.inert.ok(rest), e)))
                     case Tree.NNil{}:
-                      inert.tail.walk(rest, name, path, False{}, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
-                        D1.inert.ok(rest), e))
+                      inert.tail.next(k, rest, name, path, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
+                          D1.inert.ok(rest), e),
+                        inert.tail.walk(rest, name, path,
+                          Bool.and(Calls.kind.colon(k), Tail.bare(D1.inert.node(rest), name)), en,
+                          M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}), D1.inert.ok(rest), e)))
                     case Tree.NCons{x, y}:
-                      inert.tail.walk(rest, name, path, False{}, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
-                        D1.inert.ok(rest), e))
+                      inert.tail.next(k, rest, name, path, en, M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}),
+                          D1.inert.ok(rest), e),
+                        inert.tail.walk(rest, name, path,
+                          Bool.and(Calls.kind.colon(k), Tail.bare(D1.inert.node(rest), name)), en,
+                          M1.inert.and_r(D1.inert.fits(Lex.Tok{k, t, l, c}), D1.inert.ok(rest), e)))
                 case Tree.Leaf{x}: {==}
                 case Tree.Group{x, y, z}: {==}
                 case Tree.Stmt{x, y, z}: {==}

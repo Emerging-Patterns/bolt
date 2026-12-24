@@ -1,5 +1,6 @@
 # rule tail: a def whose first live parameter is a List or a String calls
-# itself where the call is not the whole statement: `h <> go(t)`,
+# itself where the call is not the whole statement, or the whole of what an
+# arm on one line runs (`case h <> t: go(t)`): `h <> go(t)`,
 # `(1 + go(t) : U32)`, `+rest = go(t)`. The test is on that parameter's type
 # alone, never on whether the self-call shrinks it: a def that recurses on
 # a later Nat is reported too, and one whose list comes second is not. Each
@@ -27,6 +28,11 @@ def bare(kids: Tree.Node, +name: String) -> Bool:
     case other:
       False{}
 
+# is what follows a token a call of the name and nothing more, the token the
+# `:` that an arm on one line runs it after?
+def arm(+h: Tree.Node, +rest: Tree.Node, +name: String) -> Bool:
+  Bool.and(Calls.kind.leaf(~Calls.kind.colon, h), bare(rest, name))
+
 # the self-calls not in tail position; skip: the chain is a bare self-call
 def walk(n: Tree.Node, +name: String, +path: String, skip: Bool) -> List<&2, F.Finding>:
   match n:
@@ -47,8 +53,8 @@ def walk(n: Tree.Node, +name: String, +path: String, skip: Bool) -> List<&2, F.F
     case Tree.NCons{Tree.Stmt{kind, +kids, body}, rest}:
       List.concat(&2, F.Finding, [walk(kids, name, path, bare(kids, name)), walk(body, name, path, False{}),
         walk(rest, name, path, False{})])
-    case Tree.NCons{h, rest}:
-      walk(rest, name, path, False{})
+    case Tree.NCons{+h, +rest}:
+      walk(rest, name, path, arm(h, rest, name))
     case other:
       Nil{}
 
