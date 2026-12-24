@@ -12,7 +12,8 @@
 #     or with the value on the lines under a let that ends in `=` or `<-`;
 #     under a let that ends in `=>` they are the lambda's body and see its
 #     parameters too;
-#   - `x => e`, `@x: A -> B` and `&x: A -> B`, for the rest of their sequence.
+#   - `x => e`, `@x: A -> B` and `&x: A -> B`, up to the next comma or the
+#     bracket around them, or for the rest of their sequence (`scoped`).
 # A named rewrite `%h@e : P` binds nothing: h and the `@` are stepped over,
 # so e is read as the term it is and not as the `@e:` of an arrow.
 # The walk branches on token and statement kinds, never on a computed test,
@@ -179,7 +180,8 @@ def aliases(root: Tree.Node, +acc: List<&2, String>) -> List<&2, String>:
   match root:
     case Tree.NCons{Tree.Stmt{Tree.SImport{}, kids, body}, rest}:
       +last = last_text(kids)
-      aliases(rest, Bool.pick(List<&2, String>, Bool.or(String.eq(last, "Base"), String.eq(last, "import")), acc, last <> acc))
+      aliases(rest, Bool.pick(List<&2, String>, Bool.or(String.eq(last, "Base"), String.eq(last, "import")), acc,
+        last <> acc))
     case Tree.NCons{other, rest}:
       aliases(rest, acc)
     case other:
@@ -1078,6 +1080,120 @@ def annotate.go(binds: List<&2, Bind>, +lines: List<&2, String>, +at: U32, +cur:
 def annotate(binds: List<&2, Bind>, +lines: List<&2, String>) -> List<&2, Bind>:
   annotate.go(binds, lines, 0, lines)
 
+# where a lambda's scope ends
+# ----------------------------
+# The walk reads a chain from left to right, and what a lambda or an arrow
+# binds stays bound to the chain's end. In a list of arguments it ends
+# sooner, at the comma: the last `x` of `f(x => x, x)` is not the lambda's.
+# In brackets it ends at the closing one: the `x` of a last parameter
+# `f: @x: A -> B` is not the def's. So before the walk, a lambda (`x =>`) or
+# a typed arrow (`@x:`, `&x:`) is put, through to that comma or bracket, in a
+# group of its own, and what a group binds ends with it
+# (laws/BinderResolvesInnermostFirst.bend). Outside brackets, one with no
+# comma after it is left alone: a let that ends in `=>` binds for the lines
+# under it.
+
+# a chain cut at its first comma: the nodes before it, and the comma with all
+# after it, nothing when there is none
+type Cut is Data:
+  Cut{elem: Tree.Node, after: Tree.Node}
+
+# one chain put before another
+def scopes.join(a: Tree.Node, b: Tree.Node) -> Tree.Node:
+  match a:
+    case Tree.NCons{h, rest}:
+      Tree.NCons{h, scopes.join(rest, b)}
+    case Tree.NNil{}:
+      b
+    case other:
+      Tree.NCons{other, b}
+
+# a cut chain, whole again
+def scopes.whole(ct: Cut) -> Tree.Node:
+  Cut{elem, after} = ct
+  scopes.join(elem, after)
+
+# a group no one wrote
+def scopes.group(kids: Tree.Node) -> Tree.Node:
+  Tree.Group{Lex.Tok{Lex.TOpen{}, "", 0, 0}, kids, None{}}
+
+# does something end a binding form: a comma after it, or the bracket its
+# chain is in?
+def scopes.ends(inside: Bool, after: Tree.Node) -> Bool:
+  match after:
+    case Tree.NCons{_c, _rest}:
+      True{}
+    case _other:
+      inside
+
+# a binding form that something ends, in a group; another as it is
+def scopes.shut(ends: Bool, elem: Tree.Node, after: Tree.Node) -> Cut:
+  match ends:
+    case True{}:
+      Cut{Tree.NCons{scopes.group(elem), Tree.NNil{}}, after}
+    case False{}:
+      Cut{elem, after}
+
+# a node put before a cut chain; inside: the chain is in brackets; binds: the
+# node starts a lambda or a typed arrow
+def scopes.put(inside: Bool, h: Tree.Node, comma: Bool, binds: Bool, ct: Cut) -> Cut:
+  match comma binds ct:
+    case True{} _b Cut{elem, after}:
+      Cut{Tree.NNil{}, Tree.NCons{h, scopes.join(elem, after)}}
+    case False{} True{} Cut{elem, +after}:
+      scopes.shut(scopes.ends(inside, after), Tree.NCons{h, elem}, after)
+    case False{} False{} Cut{elem, after}:
+      Cut{Tree.NCons{h, elem}, after}
+
+# does a leaf of this kind start a lambda or a typed arrow, before this rest?
+def scopes.binds(k: Lex.TokKind, rest: Tree.Node) -> Bool:
+  match k:
+    case Lex.TName{}:
+      plan.lam(rest)
+    case Lex.TAll{}:
+      plan.typed(rest, True{})
+    case Lex.TAmp{}:
+      plan.typed(rest, False{})
+    case _other:
+      False{}
+
+# is the next leaf still inside the head of a named rewrite, `%h@`, whose `@`
+# starts no arrow? rw: this one is
+def scopes.rewrites(rw: Bool, k: Lex.TokKind, +t: String, +rest: Tree.Node) -> Bool:
+  match k:
+    case Lex.TOp{}:
+      Bool.and(String.eq(t, "%"), plan.rewrites(rest))
+    case Lex.TName{}:
+      rw
+    case _other:
+      False{}
+
+# a tree with each such form in a group of its own, cut at its first comma;
+# inside: the chain is in brackets
+def scopes.cut(n: Tree.Node, +inside: Bool, +rw: Bool) -> Cut:
+  match n:
+    case Tree.NCons{Tree.Leaf{Lex.Tok{+k, +t, l, c}}, +rest}:
+      +binds = Bool.and(Bool.not(rw), scopes.binds(k, rest))
+      scopes.put(inside, Tree.Leaf{Lex.Tok{k, t, l, c}}, Lex.is_comma(k), binds,
+        scopes.cut(rest, inside, scopes.rewrites(rw, k, t, rest)))
+    case Tree.NCons{Tree.Group{open, kids, close}, rest}:
+      scopes.put(inside, Tree.Group{open, scopes.whole(scopes.cut(kids, True{}, False{})), close}, False{}, False{},
+        scopes.cut(rest, inside, False{}))
+    case Tree.NCons{Tree.Stmt{sk, kids, body}, rest}:
+      scopes.put(inside,
+        Tree.Stmt{sk, scopes.whole(scopes.cut(kids, False{}, False{})),
+          scopes.whole(scopes.cut(body, False{}, False{}))},
+        False{}, False{}, scopes.cut(rest, inside, False{}))
+    case Tree.NCons{h, rest}:
+      scopes.put(inside, h, False{}, False{}, scopes.cut(rest, inside, False{}))
+    case other:
+      Cut{other, Tree.NNil{}}
+
+# a tree as the walk reads it: each lambda and typed arrow that a comma or a
+# bracket ends in a group of its own
+def scoped(root: Tree.Node) -> Tree.Node:
+  scopes.whole(scopes.cut(root, False{}, False{}))
+
 # putting it together
 # -------------------
 
@@ -1088,7 +1204,7 @@ def finish(o: Out, lines: List<&2, String>) -> Bound:
 
 # the binding structure of a parsed source
 def of_tree(+root: Tree.Node, lines: List<&2, String>) -> Bound:
-  finish(out_of(walk(root, MBlock{}, [], names_of(items(root, []), aliases(root, [])), Out{[], [], []})), lines)
+  finish(out_of(walk(scoped(root), MBlock{}, [], names_of(items(root, []), aliases(root, [])), Out{[], [], []})), lines)
 
 # the binding structure of a source
 def bound(+source: String) -> Bound:
