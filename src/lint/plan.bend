@@ -131,6 +131,26 @@ def walk(
           walk(f, world, List.append(&2, String, rest, walk.dirs(es, dir)),
             List.append(&2, String, walk.bends(es, dir), acc), dir <> seen)
 
+# walk, each listing read off the World's index
+def walk.ix(
+  fuel: Nat,
+  +ix: W.Ix,
+  queue: List<&2, String>,
+  acc: List<&2, String>,
+  seen: List<&2, String>
+) -> Walk:
+  match fuel:
+    case 0n:
+      Walk{acc, seen}
+    case 1n+f:
+      match queue:
+        case Nil{}:
+          Walk{acc, seen}
+        case Con{+dir, rest}:
+          +es = W.listing.ix(ix, dir)
+          walk.ix(f, ix, List.append(&2, String, rest, walk.dirs(es, dir)),
+            List.append(&2, String, walk.bends(es, dir), acc), dir <> seen)
+
 # how many directories the walk reads at most; past it the walk stops,
 # silently. A literal, not `U32.to_nat(100000)`: the checker keeps a literal
 # whole and steps it one at a time, so laws/ScopeWalksWholeTree.bend's law can name the bound,
@@ -139,9 +159,11 @@ def walk(
 def limit() -> Nat:
   100000n
 
-# the walk of the tree under `.`, reading at most `limit()` directories
+# the walk of the tree under `.`, reading at most `limit()` directories. It
+# asks for a listing at every directory, so it reads them off the World's
+# index: a scan of the replies for each is the directories times the replies
 def tree(+world: W.World) -> Walk:
-  walk(limit(), world, ["."], [], [])
+  walk.ix(limit(), W.ix.world(world), ["."], [], [])
 
 # ---------------------------------------------------------------------------
 # the files of the run
@@ -155,10 +177,19 @@ def refused(ds: List<&2, String>, +world: W.World) -> List<&2, String>:
       +more = refused(rest, world)
       Bool.pick(List<&2, String>, W.refused(world, d), d <> more, more)
 
+# refused, each read off the World's index
+def refused.ix(ds: List<&2, String>, +ix: W.Ix) -> List<&2, String>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{+d, rest}:
+      +more = refused.ix(rest, ix)
+      Bool.pick(List<&2, String>, W.refused.ix(ix, d), d <> more, more)
+
 # what a walk leaves to lint: the files it found, and each directory it was
 # refused, which has no text and so is a `read` finding
 def walk.all(+wk: Walk, +world: W.World) -> List<&2, String>:
-  List.append(&2, String, walk.found(wk), refused(walk.read(wk), world))
+  List.append(&2, String, walk.found(wk), refused.ix(walk.read(wk), W.ix.world(world)))
 
 # the files named, or every `.bend` file the walk finds when none were
 def files.named(paths: List<&2, String>, +world: W.World) -> List<&2, String>:
@@ -205,14 +236,20 @@ def norms(ps: List<&2, String>, +cwd: String) -> List<&2, String>:
     case Con{p, rest}:
       abs(cwd, p) <> norms(rest, cwd)
 
-# the paths that resolve to none of the paths seen
-def unseen(ps: List<&2, String>, +cwd: String, +seen: List<&2, String>) -> List<&2, String>:
+def unseen.ix(ps: List<&2, String>, +cwd: String, +ix: Bind.Index) -> List<&2, String>:
   match ps:
     case Nil{}:
       Nil{}
     case Con{+p, rest}:
-      +more = unseen(rest, cwd, seen)
-      Bool.pick(List<&2, String>, Imports.has(seen, abs(cwd, p)), more, p <> more)
+      +more = unseen.ix(rest, cwd, ix)
+      Bool.pick(List<&2, String>, Bind.indexed(ix, abs(cwd, p)), more, p <> more)
+
+# the paths that resolve to none of the paths seen. The paths seen are held
+# in the binder's index (src/syntax/bind.bend): over a whole tree every
+# source is asked of every path found, and a scan of them for each took 68 of
+# the 96 billion instructions of a run over 1,979 files
+def unseen(ps: List<&2, String>, +cwd: String, seen: List<&2, String>) -> List<&2, String>:
+  unseen.ix(ps, cwd, Bind.index(seen))
 
 # the files a run reads its roles from: every source the walk of the tree
 # finds, then each source of the run the walk does not find (one named
@@ -267,11 +304,21 @@ def roots.of(ds: List<&2, String>, +world: W.World) -> List<&2, String>:
       +root = Bool.and(Bool.not(String.eq(d, ".")), seen.has(W.listing(world, d), "main.bend"))
       Bool.pick(List<&2, String>, root, d <> more, more)
 
+# roots.of, each listing read off the World's index
+def roots.of.ix(ds: List<&2, String>, +ix: W.Ix) -> List<&2, String>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{+d, rest}:
+      +more = roots.of.ix(rest, ix)
+      +root = Bool.and(Bool.not(String.eq(d, ".")), seen.has(W.listing.ix(ix, d), "main.bend"))
+      Bool.pick(List<&2, String>, root, d <> more, more)
+
 # the package roots but `.`, as the walk names them (`./w3c`)
 def roots.named(paths: List<&2, String>, +world: W.World) -> List<&2, String>:
   match paths:
     case Nil{}:
-      roots.of(walk.read(tree(world)), world)
+      roots.of.ix(walk.read(tree(world)), W.ix.world(world))
     case Con{_p, _rest}:
       Nil{}
 
@@ -556,7 +603,7 @@ def marks.key(ps: List<&2, String>, +cwd: String, +ms: List<&2, Role.Mark>) -> L
 # named file's role looked up there as it is named
 def marks.named(+world: W.World) -> List<&2, Role.Mark>:
   +cwd = W.cwd.of(world)
-  marks.key(inputs(world), cwd, Role.marks.facts(facts.of(gots(graph(world), world), cwd)))
+  marks.key(inputs(world), cwd, Role.marks.facts(facts.of(gots.ix(graph(world), W.ix.world(world)), cwd)))
 
 # the marks a run's roles are read from: over the whole tree, the sources'
 # own; over files named on the line, the graph's, every file of the tree
@@ -710,7 +757,7 @@ def final(+world: W.World) -> List<&2, F.Graded>:
 # final, a per-file rule its file's config sets off not run: the same graded
 # findings (laws/OffRulesAreNotRun.bend)
 def final.live(+world: W.World) -> List<&2, F.Graded>:
-  +gs = gots(inputs(world), world)
+  +gs = gots.ix(inputs(world), W.ix.world(world))
   +s = srcs_of(gs)
   +cs = confs(world)
   after(Noqa.of_srcs(s), List.is_empty(&2, String, W.paths.of(world)),
@@ -884,7 +931,7 @@ def final.of(+world: W.World, +cs: List<&2, Conf>, gs: List<&2, Got>, r: Run) ->
 # run keeps and dropped. The same graded findings
 # (laws/LargeRunParsesInBatches.bend)
 def final.lean(+world: W.World) -> List<&2, F.Graded>:
-  +gs = gots(inputs(world), world)
+  +gs = gots.ix(inputs(world), W.ix.world(world))
   +cs = confs(world)
   +own = Role.marks.facts(facts.texts(gs))
   final.of(world, cs, gs, keeps.run(keeps.batches(cs, world,
