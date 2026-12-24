@@ -319,29 +319,44 @@ def owner.go(us: List<&2, String>, +roots: List<&2, String>) -> String:
 def owner(+roots: List<&2, String>, dir: String) -> String:
   owner.go(ups(dir), roots)
 
-# the files of one package, in order
-def members(ds: List<&2, Digest.Digest>, +roots: List<&2, String>, +pkg: String) -> List<&2, Digest.Digest>:
+# a file's digest and the package it is in
+type Owned is Data:
+  Owned{pkg: String, digest: Digest.Digest}
+
+# each file with its package, in order. A file's package is worked out here
+# once: asked again for each package, it was the packages times the files,
+# 79 of the 200 billion instructions of a run over 1,979 files in 52 packages
+def owned(ds: List<&2, Digest.Digest>, +roots: List<&2, String>) -> List<&2, Owned>:
   match ds:
     case Nil{}:
       Nil{}
     case Con{Digest.Digest{path, norm, +dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links}, rest}:
-      +more = members(rest, roots, pkg)
-      Bool.pick(List<&2, Digest.Digest>, String.eq(owner(roots, dir), pkg),
-        Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links} <> more, more)
+      Owned{owner(roots, dir), Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws,
+        links}} <> owned(rest, roots)
+
+# the files of one package, in order
+def members(os: List<&2, Owned>, +pkg: String) -> List<&2, Digest.Digest>:
+  match os:
+    case Nil{}:
+      Nil{}
+    case Con{Owned{p, d}, rest}:
+      +more = members(rest, pkg)
+      Bool.pick(List<&2, Digest.Digest>, String.eq(p, pkg), d <> more, more)
 
 # `coverage` on each package but `.`
-def covers(rs: List<&2, String>, +ds: List<&2, Digest.Digest>, +roots: List<&2, String>) -> List<&2, F.Finding>:
+def covers(rs: List<&2, String>, +os: List<&2, Owned>) -> List<&2, F.Finding>:
   match rs:
     case Nil{}:
       Nil{}
     case Con{+dir, rest}:
-      List.append(&2, F.Finding, Law.check(members(ds, roots, dir)), covers(rest, ds, roots))
+      List.append(&2, F.Finding, Law.check(members(os, dir)), covers(rest, os))
 
 # `coverage`'s findings on the files' digests and the package roots but `.`
 # (each a directory as Digest.dir names one): it runs on each package's
 # files, `.` first
-def coverage.digests(+ds: List<&2, Digest.Digest>, +rs: List<&2, String>) -> List<&2, F.Finding>:
-  List.concat(&2, F.Finding, [Law.check(members(ds, rs, "")), covers(rs, ds, rs)])
+def coverage.digests(ds: List<&2, Digest.Digest>, +rs: List<&2, String>) -> List<&2, F.Finding>:
+  +os = owned(ds, rs)
+  List.concat(&2, F.Finding, [Law.check(members(os, "")), covers(rs, os)])
 
 # every project rule's findings on the files' digests and the package roots
 # but `.`: `coverage`'s, package by package, then `spare`'s, which reads the

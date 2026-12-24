@@ -83,7 +83,7 @@ law pk.members:
   for ds: List<&2, Digest.Digest>
   for +rs: List<&2, String>
   for +pkg: String
-  {Rules.members(ds, rs, pkg) == D1.part(ds, rs, pkg) : List<&2, Digest.Digest>}
+  {Rules.members(Rules.owned(ds, rs), pkg) == D1.part(ds, rs, pkg) : List<&2, Digest.Digest>}
 
 def pk.members(ds, rs, pkg):
   match ds:
@@ -94,7 +94,7 @@ def pk.members(ds, rs, pkg):
       a = L2.package_nearest(rs, dir)
       %a : {Bool.pick(List<&2, Digest.Digest>, String.eq(Rules.owner(rs, dir), pkg),
           Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links}
-            <> Rules.members(tl, rs, pkg), Rules.members(tl, rs, pkg))
+            <> Rules.members(Rules.owned(tl, rs), pkg), Rules.members(Rules.owned(tl, rs), pkg))
         == Bool.pick(List<&2, Digest.Digest>, String.eq(_, pkg),
           Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links}
             <> D1.part(tl, rs, pkg), D1.part(tl, rs, pkg))
@@ -102,7 +102,7 @@ def pk.members(ds, rs, pkg):
       e = pk.members(tl, rs, pkg)
       %e : {Bool.pick(List<&2, Digest.Digest>, String.eq(Rules.owner(rs, dir), pkg),
           Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links}
-            <> Rules.members(tl, rs, pkg), Rules.members(tl, rs, pkg))
+            <> Rules.members(Rules.owned(tl, rs), pkg), Rules.members(Rules.owned(tl, rs), pkg))
         == Bool.pick(List<&2, Digest.Digest>, String.eq(Rules.owner(rs, dir), pkg),
           Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links} <> _, _)
         : List<&2, Digest.Digest>}
@@ -113,7 +113,7 @@ law pk.covers:
   for ps: List<&2, String>
   for +ds: List<&2, Digest.Digest>
   for +rs: List<&2, String>
-  {Rules.covers(ps, ds, rs) == D1.covered(ps, ds, rs) : List<&2, F.Finding>}
+  {Rules.covers(ps, Rules.owned(ds, rs)) == D1.covered(ps, ds, rs) : List<&2, F.Finding>}
 
 def pk.covers(ps, ds, rs):
   match ps:
@@ -121,23 +121,25 @@ def pk.covers(ps, ds, rs):
       {==}
     case Con{+dir, +tl}:
       m = pk.members(ds, rs, dir)
-      %m : {List.append(&2, F.Finding, Law.check(Rules.members(ds, rs, dir)), Rules.covers(tl, ds, rs))
+      %m : {List.append(&2, F.Finding, Law.check(Rules.members(Rules.owned(ds, rs), dir)), Rules.covers(tl,
+        Rules.owned(ds, rs)))
         == List.append(&2, F.Finding, Law.check(_), D1.covered(tl, ds, rs)) : List<&2, F.Finding>}
       Equal.cong(List<&2, F.Finding>, List<&2, F.Finding>,
-        xs => List.append(&2, F.Finding, Law.check(Rules.members(ds, rs, dir)), xs),
-        Rules.covers(tl, ds, rs), D1.covered(tl, ds, rs), pk.covers(tl, ds, rs))
+        xs => List.append(&2, F.Finding, Law.check(Rules.members(Rules.owned(ds, rs), dir)), xs),
+        Rules.covers(tl, Rules.owned(ds, rs)), D1.covered(tl, ds, rs), pk.covers(tl, ds, rs))
 
 def L1.packages_scoped(srcs, rs):
   +ds = Digest.all.role(Role.marks(srcs), srcs)
   a = Equal.cong(List<&2, Digest.Digest>, List<&2, F.Finding>,
-    m => List.append(&2, F.Finding, List.concat(&2, F.Finding, [Law.check(m), Rules.covers(rs, ds, rs)]),
+    m => List.append(&2, F.Finding, List.concat(&2, F.Finding, [Law.check(m), Rules.covers(rs, Rules.owned(ds, rs))]),
       Spare.check(ds)),
-    Rules.members(ds, rs, ""), D1.part(ds, rs, ""), pk.members(ds, rs, ""))
+    Rules.members(Rules.owned(ds, rs), ""), D1.part(ds, rs, ""), pk.members(ds, rs, ""))
   b = Equal.cong(List<&2, F.Finding>, List<&2, F.Finding>,
     c => List.append(&2, F.Finding, List.concat(&2, F.Finding, [Law.check(D1.part(ds, rs, "")), c]),
       Spare.check(ds)),
-    Rules.covers(rs, ds, rs), D1.covered(rs, ds, rs), pk.covers(rs, ds, rs))
+    Rules.covers(rs, Rules.owned(ds, rs)), D1.covered(rs, ds, rs), pk.covers(rs, ds, rs))
   Equal.trans(List<&2, F.Finding>, Rules.project(srcs, rs),
     List.append(&2, F.Finding,
-      List.concat(&2, F.Finding, [Law.check(D1.part(ds, rs, "")), Rules.covers(rs, ds, rs)]), Spare.check(ds)),
+      List.concat(&2, F.Finding, [Law.check(D1.part(ds, rs, "")), Rules.covers(rs, Rules.owned(ds, rs))]),
+        Spare.check(ds)),
     D1.packed(srcs, rs), a, b)

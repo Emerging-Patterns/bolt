@@ -7,6 +7,7 @@ import ../src/rules/style/reach.bend as Reach
 import ../src/rules/suspicious/empty.bend as Empty
 import ./ReachReportsFarShortNames.bend as PR
 import ./InertEmpty.bend as PE
+import ./EagerReportsLoopsInPick.bend as PG
 import ../src/syntax/bind.bend as Bind
 import ../src/paths.bend as Paths
 import ../src/lazy/lazy.bend as Lazy
@@ -6106,7 +6107,7 @@ def inert.eager.at(
   +path: String
 ) -> List<&2, F.Finding>:
   +more = List.concat(&2, F.Finding, [wk, wr])
-  Bool.pick(List<&2, F.Finding>, Bool.and(now, Bool.and(call, mine)),
+  Bool.pick(List<&2, F.Finding>, Lazy.and_then(Bool.and(now, call), _u => mine),
     F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
       t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
       <> more,
@@ -6138,16 +6139,18 @@ def inert.eager.fin(now, call, b, t, l, c, wk, wr, ns, self, path, ef, ep):
     case True{}:
       +ct = D1.inert.cut(t)
       +more = List.concat(&2, F.Finding, [wk, wr])
-      inert.pick_off(Bool.and(now, Bool.and(call, Bool.and(Bool.not(String.eq(ct, self)), List.contains(~String,
-        ~String.eq, ns, ct)))),
+      +mine = Bool.and(Bool.not(String.eq(ct, self)), List.contains(~String, ~String.eq, ns, ct))
+      inert.pick_off(Lazy.and_then(Bool.and(now, call), _u => mine),
         F.Finding{path, l, c, U32.from_nat(String.length(ct)), "eager",
           ct ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
           <> more,
         F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
           t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
           <> more, more,
-        inert.and3_false(now, call, Bool.not(String.eq(ct, self)), List.contains(~String, ~String.eq, ns, ct),
-          inert.contains_marked(ns, ct, ep, M1.inert.cut_marked(t, ef))))
+        Equal.trans(Bool, Lazy.and_then(Bool.and(now, call), _u => mine), Bool.and(now, Bool.and(call, mine)),
+          False{}, PG.eager.hot(now, call, mine),
+          inert.and3_false(now, call, Bool.not(String.eq(ct, self)), List.contains(~String, ~String.eq, ns, ct),
+            inert.contains_marked(ns, ct, ep, M1.inert.cut_marked(t, ef)))))
 
 # a call's name read that way is one of the file's looping defs as it was
 law inert.eager.mine:
