@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.76.0](https://github.com/Emerging-Patterns/bolt/compare/v1.75.0...v1.76.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bind:** a lambda's name ends at the comma or bracket after it ([#437](https://github.com/Emerging-Patterns/bolt/issues/437)) ([87a878f](https://github.com/Emerging-Patterns/bolt/commit/87a878fb50009af89b10d01b8d19791200d59d75))
+
 ## [1.75.0](https://github.com/Emerging-Patterns/bolt/compare/v1.74.0...v1.75.0) (2026-12-24)
 
 
