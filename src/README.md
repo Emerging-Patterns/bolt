@@ -72,7 +72,7 @@ unset group has its default. The groups:
 | `correctness` | `hole` `pick` `arms` `escape` `setting`                                | error   |
 | `suspicious`  | `unused` `idle` `spare` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
-| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` (`transcong`: opt-in) | warn |
+| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` (`transcong`: opt-in) | warn |
 | `laws`        | (`coverage`, `closed`: opt-in)                                         | warn    |
 | `pedantic`    | `foreign` `strict` `fuel` `index` `rewalk` `tail`                      | off     |
 
@@ -102,6 +102,7 @@ The stable codes, assigned once (do not renumber):
 | | | U020 | `spare` | S012 | `negate` |
 | | | | | S013 | `numeral` |
 | | | | | S014 | `glyph` |
+| | | | | S015 | `rebind` |
 
 Letters: `C` correctness, `U` suspicious, `S` style, `L` laws, `P` pedantic,
 for the group a rule had when its code was assigned. A code names the rule,
@@ -679,6 +680,19 @@ statement.
   comment. Exempt as `numeral` is: a law file, a proof file, a `law` and a
   def that is a proof. Measured over 167 public repos: 1,145 findings in 26
   of them; of 30 read by hand, every one is the exact rewrite.
+- `rebind` — a do block that ends by binding a step's result and giving it
+  straight back: `x : T <- m` (or `+x : T <- m`), then `return x`,
+  `IO.pure(T, x)` (`Result.pure`'s and `Maybe.pure`'s too), `Some{x}` or
+  `Done{x}`, as the last two statements of a `do IO`, `do Result` or
+  `do Maybe`. One finding, on x. The two lines say `m`: end the block with it.
+  Where m is the def's own call, the call is then the last thing the def does
+  (bend 2.0.41 on JS, an IO loop of 1,000,000 steps: 1.65 s and 690 MB with
+  the name, 0.15 s and 63 MB without). Left alone: any other monad (its bind
+  may do more than pass the value on), a let, a step with no type or a
+  pattern, a step wrapped over lines outside its brackets, and a do block
+  inside brackets. A law file or a proof file is exempt. Measured over 419
+  public repos: 186 findings in 24 of them; of 30 read by hand, every one is
+  the exact rewrite.
 - `escape` — `\0` then a digit in a literal (`"\033"`). Bend has no octal
   escape: that is NUL followed by the digits. Write `\u{1B}`.
 - `strings` (perf) — a `match` over string-literal arms totalling more than 64
@@ -850,7 +864,7 @@ keeps the style, not by whether every finding is a defect. What they cover, and 
 | find where things are | `space` `wrap`, and `bolt format` | mechanical: one layout, a bounded width |
 | learn what an item is for | `doc` | a comment; measured, they are real ones |
 | carry a name in their head | `reach` | a name, or a shorter def |
-| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` (`transcong`: opt-in) | the plain word, the same value |
+| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` `rebind` (`transcong`: opt-in) | the plain word, the same value |
 | trust a suppression | `noqa` | delete the stale comment |
 | hold a whole def in their head | `arity` `length` `depth` | a type for what travels together; a helper |
 
