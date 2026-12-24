@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.79.0](https://github.com/Emerging-Patterns/bolt/compare/v1.78.0...v1.79.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **files:** read a pipe, and never take a failed read for the end of a file ([#447](https://github.com/Emerging-Patterns/bolt/issues/447)) ([790f428](https://github.com/Emerging-Patterns/bolt/commit/790f428900436b81b0d1f0d2ba8ff62085bf3f03))
+* **syntax:** bind the parameters of def f?(..) and of type B&lt;-A: Data&gt; ([#448](https://github.com/Emerging-Patterns/bolt/issues/448)) ([0e60902](https://github.com/Emerging-Patterns/bolt/commit/0e609026418cfd60f6cae7a9917b524dd51f0ff2))
+
+
+### Performance Improvements
+
+* **lsp:** do not run the rules a config sets off ([#445](https://github.com/Emerging-Patterns/bolt/issues/445)) ([76f2f85](https://github.com/Emerging-Patterns/bolt/commit/76f2f8569916a74fcd8fd228b0d7a3612681f161))
+
 ## [1.78.0](https://github.com/Emerging-Patterns/bolt/compare/v1.77.0...v1.78.0) (2026-12-24)
 
 
