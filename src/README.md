@@ -970,10 +970,12 @@ It prints `formatted <path>` for each file it rewrites, or `clean`.
 `bolt format --check` writes nothing: it prints `would format <path>` for each
 file that would change and exits 1 when there is one, which is the form for
 a gate. A path that cannot be read is `cannot read <path>` and exit 1
-either way. A file formatting would change that is not UTF-8 is `skipped
-(not UTF-8) <path>` and never written: bolt reads a byte that is no UTF-8
-as U+FFFD, and writing that back would change the file beyond its blank
-space (laws/FmtPlansEdits.bend).
+either way. A write that fails is `cannot write <path>` and exit 1, and the
+other files are still written (laws/FmtNamesFailedWrites.bend). A file
+formatting would change that is not UTF-8 is `skipped (not UTF-8) <path>`
+and never written: bolt reads a byte that is no UTF-8 as U+FFFD, and writing
+that back would change the file beyond its blank space
+(laws/FmtPlansEdits.bend).
 
 Over 83 public repos (10,158 files) it rewrote 2,114 files and skipped 28;
 a second run changed nothing, and no file changed but in its blank space.
