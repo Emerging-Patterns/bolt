@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.77.0](https://github.com/Emerging-Patterns/bolt/compare/v1.76.0...v1.77.0) (2026-12-24)
+
+
+### Performance Improvements
+
+* **plan:** read the World by index, not by scan ([#439](https://github.com/Emerging-Patterns/bolt/issues/439)) ([22a0377](https://github.com/Emerging-Patterns/bolt/commit/22a03771c2b7fa782b22c4ac9b4ea45a1dc73edd))
+
 ## [1.76.0](https://github.com/Emerging-Patterns/bolt/compare/v1.75.0...v1.76.0) (2026-12-24)
 
 
