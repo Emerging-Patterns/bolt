@@ -90,13 +90,9 @@ def tune.none(w, _sets):
       {==}
     case Rules.WNumeral{}:
       {==}
-    case Rules.WPut{}:
-      {==}
     case Rules.WEscape{}:
       {==}
     case Rules.WStrings{}:
-      {==}
-    case Rules.WChars{}:
       {==}
     case Rules.WArms{}:
       {==}

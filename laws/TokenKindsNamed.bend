@@ -10,7 +10,6 @@ import ../src/syntax/lex.bend as Lex
 import ./defs/TokenKinds.bend as D1
 import ../src/rules/calls.bend as Calls
 import ../src/rules/correctness/arms.bend as Arms
-import ../src/rules/correctness/put.bend as Put
 import ../src/rules/pedantic/strict.bend as Strict
 import ../src/rules/style/wrap.bend as Wrap
 import ../src/rules/suspicious/concat.bend as Concat
@@ -54,16 +53,6 @@ law arms_opens_op_kinds:
 law arms_opens_open_kinds:
   for k: Lex.TokKind
   {Arms.opens.open(k) == D1.kinds.among(k, [Lex.TOpen{}]) : Bool}
-
-# LAW: Put.calls.dotted holds for exactly a dotted name
-law put_calls_dotted_kinds:
-  for k: Lex.TokKind
-  {Put.calls.dotted(k) == D1.kinds.among(k, [Lex.TDotted{}]) : Bool}
-
-# LAW: Put.defines.key holds for exactly a keyword
-law put_defines_key_kinds:
-  for k: Lex.TokKind
-  {Put.defines.key(k) == D1.kinds.among(k, [Lex.TKey{}]) : Bool}
 
 # LAW: Strict.seg_op.ends holds for exactly a `=>` and a comma
 law strict_seg_op_ends_kinds:

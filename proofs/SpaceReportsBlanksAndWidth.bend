@@ -2,7 +2,6 @@
 import Base
 import ../src/syntax/lex.bend as Lex
 import ../src/finding.bend as F
-import ../src/rules/correctness/put.bend as Put
 import ../src/rules/style/space.bend as Space
 import ../src/src.bend as Src
 import ../src/rules/correctness/pick.bend as Pick

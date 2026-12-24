@@ -3,7 +3,6 @@ import Base
 import ../src/syntax/lex.bend as Lex
 import ../src/rules/calls.bend as Calls
 import ../src/rules/correctness/arms.bend as Arms
-import ../src/rules/correctness/put.bend as Put
 import ../src/rules/pedantic/strict.bend as Strict
 import ../src/rules/style/wrap.bend as Wrap
 import ../src/rules/suspicious/concat.bend as Concat
@@ -297,100 +296,6 @@ def Laws.arms_opens_op_kinds(k):
       {==}
 
 def Laws.arms_opens_open_kinds(k):
-  match k:
-    case Lex.TName{}:
-      {==}
-    case Lex.TUpper{}:
-      {==}
-    case Lex.TDotted{}:
-      {==}
-    case Lex.TWild{}:
-      {==}
-    case Lex.TKey{}:
-      {==}
-    case Lex.TNum{}:
-      {==}
-    case Lex.TStr{}:
-      {==}
-    case Lex.TChar{}:
-      {==}
-    case Lex.TComment{}:
-      {==}
-    case Lex.TSpace{}:
-      {==}
-    case Lex.TNewline{}:
-      {==}
-    case Lex.TOp{}:
-      {==}
-    case Lex.TColon{}:
-      {==}
-    case Lex.TEq{}:
-      {==}
-    case Lex.TBind{}:
-      {==}
-    case Lex.TArrow{}:
-      {==}
-    case Lex.TLam{}:
-      {==}
-    case Lex.TAll{}:
-      {==}
-    case Lex.TAmp{}:
-      {==}
-    case Lex.TOpen{}:
-      {==}
-    case Lex.TClose{}:
-      {==}
-    case Lex.TComma{}:
-      {==}
-
-def Laws.put_calls_dotted_kinds(k):
-  match k:
-    case Lex.TName{}:
-      {==}
-    case Lex.TUpper{}:
-      {==}
-    case Lex.TDotted{}:
-      {==}
-    case Lex.TWild{}:
-      {==}
-    case Lex.TKey{}:
-      {==}
-    case Lex.TNum{}:
-      {==}
-    case Lex.TStr{}:
-      {==}
-    case Lex.TChar{}:
-      {==}
-    case Lex.TComment{}:
-      {==}
-    case Lex.TSpace{}:
-      {==}
-    case Lex.TNewline{}:
-      {==}
-    case Lex.TOp{}:
-      {==}
-    case Lex.TColon{}:
-      {==}
-    case Lex.TEq{}:
-      {==}
-    case Lex.TBind{}:
-      {==}
-    case Lex.TArrow{}:
-      {==}
-    case Lex.TLam{}:
-      {==}
-    case Lex.TAll{}:
-      {==}
-    case Lex.TAmp{}:
-      {==}
-    case Lex.TOpen{}:
-      {==}
-    case Lex.TClose{}:
-      {==}
-    case Lex.TComma{}:
-      {==}
-
-def Laws.put_defines_key_kinds(k):
   match k:
     case Lex.TName{}:
       {==}

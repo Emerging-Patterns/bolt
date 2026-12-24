@@ -48,10 +48,8 @@ import ./rules/suspicious/empty.bend as Empty
 import ./rules/style/blank.bend as Blank
 import ./rules/style/negate.bend as Negate
 import ./rules/style/numeral.bend as Numeral
-import ./rules/correctness/put.bend as Put
 import ./rules/correctness/escape.bend as Escape
 import ./rules/perf/strings.bend as Strings
-import ./rules/pedantic/chars.bend as Chars
 import ./rules/correctness/arms.bend as Arms
 import ./rules/pedantic/foreign.bend as Foreign
 import ./rules/pedantic/fuel.bend as Fuel
@@ -98,10 +96,8 @@ type Which is Data:
   WBlank{}
   WNegate{}
   WNumeral{}
-  WPut{}
   WEscape{}
   WStrings{}
-  WChars{}
   WArms{}
   WCover{}
   WForeign{}
@@ -167,14 +163,10 @@ def on.run(w: Which, +role: Role.Role, +src: Src.Src) -> List<&2, F.Finding>:
       Negate.check.role(role, src)
     case WNumeral{}:
       Numeral.check.role(role, src)
-    case WPut{}:
-      Put.check(src)
     case WEscape{}:
       Escape.check(src)
     case WStrings{}:
       Strings.check(src)
-    case WChars{}:
-      Chars.check(src)
     case WArms{}:
       Arms.check(src)
     case WCover{}:
@@ -217,10 +209,8 @@ def on.table() -> List<&2, Run>:
     Run{"blank", WBlank{}},
     Run{"negate", WNegate{}},
     Run{"numeral", WNumeral{}},
-    Run{"put", WPut{}},
     Run{"escape", WEscape{}},
     Run{"strings", WStrings{}},
-    Run{"chars", WChars{}},
     Run{"arms", WArms{}},
     Run{"arms", WCover{}},
     Run{"foreign", WForeign{}},

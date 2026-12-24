@@ -10,7 +10,6 @@ import ./InertEmpty.bend as PE
 import ../src/syntax/bind.bend as Bind
 import ../src/paths.bend as Paths
 import ../src/lazy/lazy.bend as Lazy
-import ../src/rules/correctness/put.bend as Put
 import ../src/rules/correctness/hole.bend as Hole
 import ../src/syntax/tree.bend as Tree
 import ../src/syntax/outline.bend as Outline
@@ -203,130 +202,6 @@ def Laws.inert_hole(path, _text, toks, _tree, _bound, _items, _text2, toks2, _tr
       _u => z), Hole.check.go(D1.inert.toks(toks), path), Hole.check.go(toks, path), inert.hole.go(toks, path)),
     Equal.cong(List<&2, F.Finding>, List<&2, F.Finding>, z => Lazy.stop(List<&2, F.Finding>, Paths.is_laws(path), [],
       _u => z), Hole.check.go(D1.inert.toks(toks2), path), Hole.check.go(toks2, path), inert.hole.go(toks2, path)), e)
-
-# the token after `def` is `Map.put` as it was
-law inert.put.named:
-  for ts: List<&2, Lex.Tok>
-  for +e: {D1.inert.oks(ts) == True{} : Bool}
-  {Put.defines.named(D1.inert.toks(ts)) == Put.defines.named(ts) : Bool}
-
-def inert.put.named(ts, e):
-  match ts:
-    case Nil{}: {==}
-    case Con{Lex.Tok{+k, +t, +l, +c}, +rest}:
-      M1.inert.eq_keep(D1.inert.blanks(k), t, "Map.put",
-        M1.inert.and_l(D1.inert.fits(Lex.Tok{k, t, l, c}), D1.inert.oks(rest), e), {==})
-
-# put's exemption test reads no comment or string: a keyword's text is
-# compared with `def`, which no string equals
-law inert.put.defines:
-  for ts: List<&2, Lex.Tok>
-  for +e: {D1.inert.oks(ts) == True{} : Bool}
-  {Put.defines(D1.inert.toks(ts)) == Put.defines(ts) : Bool}
-
-def inert.put.defines(ts, e):
-  match ts:
-    case Nil{}: {==}
-    case Con{Lex.Tok{+k, +d, +l, +c}, +rest}:
-      +er = M1.inert.and_r(D1.inert.fits(Lex.Tok{k, d, l, c}), D1.inert.oks(rest), e)
-      +cr = D1.inert.toks(rest)
-      +dd = D1.inert.keep(D1.inert.blanks(k), d)
-      +lhs = Lazy.or_else(Bool.and(Put.defines.key(k), Bool.and(String.eq(dd, "def"), Put.defines.named(cr))),
-        _u => Put.defines(cr))
-      %M1.inert.eq_keep(D1.inert.blanks(k), d, "def", M1.inert.and_l(D1.inert.fits(Lex.Tok{k, d, l, c}),
-        D1.inert.oks(rest), e), {==}) : {lhs == Lazy.or_else(Bool.and(Put.defines.key(k), Bool.and(_,
-          Put.defines.named(rest))), _u => Put.defines(rest)) : Bool}
-      %inert.put.named(rest, er) : {lhs == Lazy.or_else(Bool.and(Put.defines.key(k), Bool.and(String.eq(dd, "def"), _)),
-        _u => Put.defines(rest)) : Bool}
-      %inert.put.defines(rest, er) : {lhs == Lazy.or_else(Bool.and(Put.defines.key(k), Bool.and(String.eq(dd, "def"),
-        Put.defines.named(cr))), _u => _) : Bool}
-      {==}
-
-# a dotted name then an open bracket, their texts read that way: compared
-# with `Map.put` and `(` as they were
-law inert.put.call:
-  for +b1: Bool
-  for +t: String
-  for +b2: Bool
-  for +o: String
-  for +l: U32
-  for +c: U32
-  for +path: String
-  for +more: List<&2, F.Finding>
-  for +e1: {D1.inert.fits.go(b1, t) == True{} : Bool}
-  for +e2: {D1.inert.fits.go(b2, o) == True{} : Bool}
-  {Put.calls.one(D1.inert.keep(b1, t), D1.inert.keep(b2, o), l, c, path, more)
-    == Put.calls.one(t, o, l, c, path, more)
-    : List<&2, F.Finding>}
-
-def inert.put.call(b1, t, b2, o, l, c, path, more, e1, e2):
-  +x = {F.Finding{path, l, c, 7, "put",
-      "Map.put does not compare keys, so a new key can overwrite an existing entry; use Map.set."}
-    : F.Finding}
-  +lhs = Put.calls.one(D1.inert.keep(b1, t), D1.inert.keep(b2, o), l, c, path, more)
-  %M1.inert.eq_keep(b1, t, "Map.put", e1, {==}) : {lhs == Bool.pick(List<&2, F.Finding>, Bool.and(_, String.eq(o, "(")),
-    x <> more, more) : List<&2, F.Finding>}
-  %M1.inert.eq_keep(b2, o, "(", e2, {==}) : {lhs == Bool.pick(List<&2, F.Finding>,
-    Bool.and(String.eq(D1.inert.keep(b1, t), "Map.put"), _), x <> more, more) : List<&2, F.Finding>}
-  {==}
-
-# put's walk reads no comment or string: it tests kinds, then compares texts
-# with `Map.put` and `(`
-law inert.put.calls:
-  for ts: List<&2, Lex.Tok>
-  for +path: String
-  for +e: {D1.inert.oks(ts) == True{} : Bool}
-  {Put.calls(D1.inert.toks(ts), path) == Put.calls(ts, path) : List<&2, F.Finding>}
-
-def inert.put.calls(ts, path, e):
-  match ts:
-    case Nil{}: {==}
-    case Con{Lex.Tok{+k, +t, +l, +c}, +rest}:
-      match rest:
-        case Nil{}: {==}
-        case Con{Lex.Tok{+k2, +o, +l2, +c2}, +r2}:
-          +h1 = {Lex.Tok{k, t, l, c} : Lex.Tok}
-          +h2 = {Lex.Tok{k2, o, l2, c2} : Lex.Tok}
-          +er = M1.inert.and_r(D1.inert.fits(h1), D1.inert.oks(rest), e)
-          +e2 = M1.inert.and_r(D1.inert.fits(h2), D1.inert.oks(r2), er)
-          +cr = D1.inert.toks(rest)
-          +cond = Bool.and(Put.calls.dotted(k), Lex.is_open(k2))
-          +tt = D1.inert.keep(D1.inert.blanks(k), t)
-          +oo = D1.inert.keep(D1.inert.blanks(k2), o)
-          +lhs = Lazy.either(List<&2, F.Finding>, cond, _u => Put.calls.one(tt, oo, l, c, path,
-            Put.calls(D1.inert.toks(r2), path)), _v => Put.calls(cr, path))
-          %inert.put.calls(rest, path, er) : {lhs == Lazy.either(List<&2, F.Finding>, cond,
-            _u => Put.calls.one(t, o, l, c, path, Put.calls(r2, path)), _v => _) : List<&2, F.Finding>}
-          %inert.put.calls(r2, path, e2) : {lhs == Lazy.either(List<&2, F.Finding>, cond,
-            _u => Put.calls.one(t, o, l, c, path, _), _v => Put.calls(cr, path)) : List<&2, F.Finding>}
-          %inert.put.call(D1.inert.blanks(k), t, D1.inert.blanks(k2), o, l, c, path,
-            Put.calls(D1.inert.toks(r2), path), M1.inert.and_l(D1.inert.fits(h1), D1.inert.oks(rest), e),
-            M1.inert.and_l(D1.inert.fits(h2), D1.inert.oks(r2), er)) : {lhs == Lazy.either(List<&2, F.Finding>, cond,
-              _u => _, _v => Put.calls(cr, path)) : List<&2, F.Finding>}
-          {==}
-
-# put's check reads no comment or string
-law inert.put.on:
-  for +ts: List<&2, Lex.Tok>
-  for +path: String
-  for +e: {D1.inert.oks(ts) == True{} : Bool}
-  {Put.check.on(T.sig(D1.inert.toks(ts)), path) == Put.check.on(T.sig(ts), path) : List<&2, F.Finding>}
-
-def inert.put.on(ts, path, e):
-  +s = T.sig(ts)
-  +es = M1.inert.put.sig_ok(ts, e)
-  +cs = D1.inert.toks(s)
-  %Equal.sym(List<&2, Lex.Tok>, T.sig(D1.inert.toks(ts)), cs, M1.inert.put.sig(ts)) :
-    {Put.check.on(_, path) == Put.check.on(s, path) : List<&2, F.Finding>}
-  %inert.put.defines(s, es) : {Lazy.stop(List<&2, F.Finding>, Put.defines(cs), [], _u => Put.calls(cs, path))
-    == Lazy.stop(List<&2, F.Finding>, _, [], _u => Put.calls(s, path)) : List<&2, F.Finding>}
-  %inert.put.calls(s, path, es) : {Lazy.stop(List<&2, F.Finding>, Put.defines(cs), [], _u => Put.calls(cs, path))
-    == Lazy.stop(List<&2, F.Finding>, Put.defines(cs), [], _u => _) : List<&2, F.Finding>}
-  {==}
-
-def Laws.inert_put(path, _text, toks, _tree, _bound, _items, _text2, toks2, _tree2, _bound2, _items2, ok, ok2, e):
-  M1.inert.via(List<&2, Lex.Tok>, z => Put.check.on(T.sig(z), path), toks, toks2, D1.inert.toks(toks),
-    D1.inert.toks(toks2), inert.put.on(toks, path, ok), inert.put.on(toks2, path, ok2), e)
 
 # the tree rules: what calls.bend gives them
 # ------------------------------------------
