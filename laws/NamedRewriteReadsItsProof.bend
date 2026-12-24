@@ -1,6 +1,6 @@
 # A named rewrite `%h@e : P` (bend's explicit-motive form: h names the
 # equation inside the motive P, and e proves it) reads e as a term. In a
-# term a `%` with a name and then an `@` after it starts one: the
+# term a `%` with a name (of either case: `%E@e`) and then an `@` starts one: the
 # binder steps over the name and the `@`, recording and using nothing, so
 # what follows is read as any term is, and a name there is a use. Otherwise
 # the `@` with `e :` after it would read as a dependent arrow's binder
@@ -21,11 +21,11 @@ import ./defs/TokenKinds.bend as D1
 import ./defs/Chains.bend as D2
 
 # LAW: a chain starts a named rewrite's `h@` exactly when its first node is
-# a name and its second an `@`
+# a name, of either case, and its second an `@`
 law rewrite_leads:
   for +rest: Tree.Node
   {Bind.plan.rewrites(rest)
-    == Bool.and(D2.chains.leaf_of(D2.chains.front(rest), [Lex.TName{}]),
+    == Bool.and(D2.chains.leaf_of(D2.chains.front(rest), [Lex.TName{}, Lex.TUpper{}]),
       D2.chains.leaf_of(D2.chains.front(D2.chains.after(rest)), [Lex.TAll{}])) : Bool}
 
 # is the mode a term's? Law vocabulary: bolt never calls it
