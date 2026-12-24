@@ -38,6 +38,7 @@ import ./laws/IdleReportsParametersOnlyPassedBack.bend as IdleReportsParametersO
 import ./laws/SpareReportsUnnamedImports.bend as SpareReportsUnnamedImports
 import ./laws/NegateReportsNegatedComparisons.bend as NegateReportsNegatedComparisons
 import ./laws/NumeralReportsConvertedLiterals.bend as NumeralReportsConvertedLiterals
+import ./laws/GlyphReportsNumberedChars.bend as GlyphReportsNumberedChars
 import ./laws/FmtChangesOnlyBlankSpace.bend as FmtChangesOnlyBlankSpace
 import ./laws/FmtPlansEdits.bend as FmtPlansEdits
 import ./laws/FmtSetsLineSpaces.bend as FmtSetsLineSpaces
