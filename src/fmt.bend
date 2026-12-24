@@ -45,9 +45,10 @@ def is_space(k: Lex.TokKind) -> Bool:
     case other:
       False{}
 
-# a space or a tab?
+# a space, a tab, or the carriage return a CRLF line ends in, which the lexer
+# reads as a space everywhere but in a comment's text?
 def blank(+ch: Char) -> Bool:
-  Bool.or(Char.is_eq(ch, ' '), Char.is_eq(ch, '\t'))
+  Bool.or(Char.is_eq(ch, ' '), Bool.or(Char.is_eq(ch, '\t'), Char.is_eq(ch, '\r')))
 
 # the chars after the blanks they open with
 def trim.lead(cs: List<&2, Char>) -> List<&2, Char>:
@@ -57,7 +58,7 @@ def trim.lead(cs: List<&2, Char>) -> List<&2, Char>:
     case Con{+c, +t}:
       Lazy.either(List<&2, Char>, blank(c), _u => trim.lead(t), _v => c <> t)
 
-# a text without the spaces and tabs it ends in
+# a text without the blanks it ends in
 def trim.tail(t: String) -> String:
   Rchars.text(trim.lead(List.reverse(&2, Char, String.to_list(t))))
 

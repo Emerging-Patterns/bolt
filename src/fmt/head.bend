@@ -21,8 +21,8 @@
 # comma it keeps that line, two spaces off, and anywhere else it gets a line
 # of its own; the line after it starts as the shape says.
 # The header runs from a `def` at column 0 through the first `:` outside
-# every bracket; a `def` with no such `:` before the tokens end is left
-# alone. Which token is the list's `(`, its `)` or a comma between two
+# every bracket; a `def` whose header ends before one, at a line break or at
+# the end of the file, is left alone. Which token is the list's `(`, its `)` or a comma between two
 # parameters is wrap's reading (its `check.act`), so the two agree on what
 # a parameter is.
 # Pure.
@@ -319,20 +319,85 @@ def ends(k: Lex.TokKind, depth: U32) -> Bool:
     case other:
       False{}
 
-# does the header these tokens go on with need rewriting: it reaches its
-# `:`, and before that it breaks across lines, or is wider than 120 with
-# the `def` before it (wide so far)? A `def` at column 0 before the `:`, or
-# the tokens ending, means there is no header to read
-def needs(toks: List<&2, Lex.Tok>, +depth: U32, +wide: U32, +brk: Bool) -> Bool:
+# where the reading of a header stands between two tokens: after one the
+# header has to go on from (`->`, `&`, `:`), after any other, or past a line
+# break that came after such another, outside every bracket
+type Seam is Data:
+  Joins{}
+  Word{}
+  Broke{}
+
+# what a token leaves behind it
+def seam.of(k: Lex.TokKind) -> Seam:
+  match k:
+    case Lex.TArrow{}:
+      Joins{}
+    case Lex.TAmp{}:
+      Joins{}
+    case Lex.TColon{}:
+      Joins{}
+    case _other:
+      Word{}
+
+# what a line break leaves: a header goes on past one inside a bracket
+def seam.line(outside: Bool, sm: Seam) -> Seam:
+  match outside sm:
+    case True{} Word{}:
+      Broke{}
+    case _in other:
+      other
+
+# does a token show the header ended at the line break before it, its `:`
+# never written? Only an `->`, an `&` or a `:` goes on with a header there;
+# blank space and comments do not say
+def halts(sm: Seam, k: Lex.TokKind) -> Bool:
+  match sm k:
+    case Broke{} Lex.TArrow{}:
+      False{}
+    case Broke{} Lex.TAmp{}:
+      False{}
+    case Broke{} Lex.TColon{}:
+      False{}
+    case Broke{} Lex.TNewline{}:
+      False{}
+    case Broke{} Lex.TSpace{}:
+      False{}
+    case Broke{} Lex.TComment{}:
+      False{}
+    case Broke{} _k:
+      True{}
+    case _sm _k:
+      False{}
+
+def needs.go(
+  toks: List<&2, Lex.Tok>,
+  +depth: U32,
+  +wide: U32,
+  +brk: Bool,
+  +sm: Seam
+) -> Bool:
   match toks:
     case Nil{}:
       False{}
     case Con{Lex.Tok{Lex.TNewline{}, _t, _l, _c}, rest}:
-      needs(rest, depth, wide, True{})
+      needs.go(rest, depth, wide, True{}, seam.line(U32.is_eq(depth, 0), sm))
+    case Con{Lex.Tok{Lex.TSpace{}, t, _l, _c}, rest}:
+      needs.go(rest, depth, Wrap.check.add(wide, Lex.TSpace{}, t), brk, sm)
+    case Con{Lex.Tok{Lex.TComment{}, t, _l, _c}, rest}:
+      needs.go(rest, depth, Wrap.check.add(wide, Lex.TComment{}, t), brk, sm)
     case Con{Lex.Tok{+k, +t, _l, _c}, rest}:
       +more = Wrap.check.add(wide, k, t)
-      Lazy.either(Bool, ends(k, depth), _u => Bool.or(brk, U32.is_gt(more, 120)),
-        _v => needs(rest, depth.after(k, depth), more, brk))
+      Lazy.stop(Bool, halts(sm, k), False{},
+        _u => Lazy.either(Bool, ends(k, depth), _v => Bool.or(brk, U32.is_gt(more, 120)),
+          _w => needs.go(rest, depth.after(k, depth), more, brk, seam.of(k))))
+
+# does the header these tokens go on with, the ones after its `def`, need
+# rewriting: it reaches its `:`, and before that it breaks across lines, or
+# is wider than 120? A header that ends before its `:`, at a line break
+# (halts) or at the end of the tokens, is half-written, and left alone:
+# reading on would take the body, or the next def, for its rest
+def needs(toks: List<&2, Lex.Tok>) -> Bool:
+  needs.go(toks, 0, 3, False{}, Word{})
 
 # is the token a `def` at column 0?
 def starts(tok: Lex.Tok) -> Bool:
@@ -349,7 +414,7 @@ def entered(+tok: Lex.Tok) -> State:
 # the state after a token outside a header: inside one when the token is a
 # `def` whose header needs rewriting
 def enter(+tok: Lex.Tok, rest: List<&2, Lex.Tok>) -> State:
-  Lazy.either(State, Lazy.and_then(starts(tok), _u => needs(rest, 0, 3, False{})), _v => entered(tok), _w => Out{})
+  Lazy.either(State, Lazy.and_then(starts(tok), _u => needs(rest)), _v => entered(tok), _w => Out{})
 
 # the state after a token inside a header: outside again once it was the
 # header's `:`
