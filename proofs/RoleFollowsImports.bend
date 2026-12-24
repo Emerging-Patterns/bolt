@@ -7,6 +7,7 @@ import ../src/lazy/lazy.bend as Lazy
 import ../src/rules/imports.bend as Imports
 import ../laws/RoleFollowsImports.bend as Laws
 import ../src/syntax/bind.bend as Bind
+import ../src/syntax/outline.bend as Outline
 import ./lemmas/BinderIndexIsContains.bend as M1
 
 # roles from the imports (laws/RoleFollowsImports.bend). The law's
@@ -23,9 +24,9 @@ def rf.edges(fs):
   match fs:
     case Nil{}:
       {==}
-    case Con{Role.Fact{+norm, +deps, +named, +entry}, +rest}:
+    case Con{Role.Fact{+norm, +deps, +named, +entry, +states}, +rest}:
       %Equal.sym(List<&2, Imports.Edge>, Role.edges(rest), Laws.role.edges(rest), rf.edges(rest)) :
-        {Imports.Edge{norm, deps} <> _ == Laws.role.edges(Role.Fact{norm, deps, named, entry} <> rest)
+        {Imports.Edge{norm, deps} <> _ == Laws.role.edges(Role.Fact{norm, deps, named, entry, states} <> rest)
           : List<&2, Imports.Edge>}
       {==}
 
@@ -38,9 +39,9 @@ def rf.paths(fs):
   match fs:
     case Nil{}:
       {==}
-    case Con{Role.Fact{+norm, +deps, +named, +entry}, +rest}:
+    case Con{Role.Fact{+norm, +deps, +named, +entry, +states}, +rest}:
       %Equal.sym(List<&2, String>, Role.paths(rest), Laws.role.paths(rest), rf.paths(rest)) :
-        {norm <> _ == Laws.role.paths(Role.Fact{norm, deps, named, entry} <> rest) : List<&2, String>}
+        {norm <> _ == Laws.role.paths(Role.Fact{norm, deps, named, entry, states} <> rest) : List<&2, String>}
       {==}
 
 # the roots of the laws are the law's
@@ -52,10 +53,10 @@ def rf.roots(fs):
   match fs:
     case Nil{}:
       {==}
-    case Con{Role.Fact{+norm, +deps, +named, +entry}, +rest}:
+    case Con{Role.Fact{+norm, +deps, +named, +entry, +states}, +rest}:
       %Equal.sym(List<&2, String>, Role.roots(rest), Laws.role.roots(rest), rf.roots(rest)) :
         {Bool.pick(List<&2, String>, Role.is_law_file(named), norm <> _, _)
-          == Laws.role.roots(Role.Fact{norm, deps, named, entry} <> rest) : List<&2, String>}
+          == Laws.role.roots(Role.Fact{norm, deps, named, entry, states} <> rest) : List<&2, String>}
       {==}
 
 # the roots of the law files are the law's
@@ -67,10 +68,10 @@ def rf.lawful(fs):
   match fs:
     case Nil{}:
       {==}
-    case Con{Role.Fact{+norm, +deps, +named, +entry}, +rest}:
+    case Con{Role.Fact{+norm, +deps, +named, +entry, +states}, +rest}:
       %Equal.sym(List<&2, String>, Role.lawful(rest), Laws.role.lawful(rest), rf.lawful(rest)) :
         {Bool.pick(List<&2, String>, Role.is_laws(named), norm <> _, _)
-          == Laws.role.lawful(Role.Fact{norm, deps, named, entry} <> rest) : List<&2, String>}
+          == Laws.role.lawful(Role.Fact{norm, deps, named, entry, states} <> rest) : List<&2, String>}
       {==}
 
 # the roots of the code, asked of the index of what the laws reach, are the
@@ -84,52 +85,121 @@ def rf.code(fs, laws):
   match fs:
     case Nil{}:
       {==}
-    case Con{Role.Fact{+norm, +deps, +named, +entry}, +rest}:
+    case Con{Role.Fact{+norm, +deps, +named, +entry, +states}, +rest}:
       +fast = Role.code.fast(rest, Bind.index(laws))
       %Equal.sym(Bool, Bind.indexed(Bind.index(laws), norm), List.contains(~String, ~String.eq, laws, norm),
         M1.ic.indexed(laws, norm)) :
         {Bool.pick(List<&2, String>, Bool.or(entry, Bool.not(_)), norm <> fast, fast)
-          == Laws.role.code(Role.Fact{norm, deps, named, entry} <> rest, laws) : List<&2, String>}
+          == Laws.role.code(Role.Fact{norm, deps, named, entry, states} <> rest, laws) : List<&2, String>}
       %Equal.sym(List<&2, String>, fast, Laws.role.code(rest, laws), rf.code(rest, laws)) :
         {Bool.pick(List<&2, String>, Bool.or(entry, Bool.not(List.contains(~String, ~String.eq, laws, norm))),
-          norm <> _, _) == Laws.role.code(Role.Fact{norm, deps, named, entry} <> rest, laws) : List<&2, String>}
+          norm <> _, _) == Laws.role.code(Role.Fact{norm, deps, named, entry, states} <> rest, laws) : List<&2, String>}
       {==}
 
 # the marks over the indexes of three reaches are the law's over the three
 law rf.marks:
   for fs: List<&2, Role.Fact>
+  for +lib: Bool
   for +laws: List<&2, String>
   for +lawful: List<&2, String>
   for +code: List<&2, String>
-  {Role.marks.fast(fs, Bind.index(laws), Bind.index(lawful), Bind.index(code))
-    == Laws.role.marks(fs, laws, lawful, code) : List<&2, Role.Mark>}
+  {Role.marks.fast(fs, lib, Bind.index(laws), Bind.index(lawful), Bind.index(code))
+    == Laws.role.marks(fs, lib, laws, lawful, code) : List<&2, Role.Mark>}
 
-def rf.marks(fs, laws, lawful, code):
+def rf.marks(fs, lib, laws, lawful, code):
   match fs:
     case Nil{}:
       {==}
-    case Con{Role.Fact{+norm, +deps, +named, +entry}, +rest}:
-      +fast = Role.marks.fast(rest, Bind.index(laws), Bind.index(lawful), Bind.index(code))
-      +goal = Laws.role.marks(Role.Fact{norm, deps, named, entry} <> rest, laws, lawful, code)
+    case Con{Role.Fact{+norm, +deps, +named, +entry, +states}, +rest}:
+      +fast = Role.marks.fast(rest, lib, Bind.index(laws), Bind.index(lawful), Bind.index(code))
+      +goal = Laws.role.marks(Role.Fact{norm, deps, named, entry, states} <> rest, lib, laws, lawful, code)
       +inl = List.contains(~String, ~String.eq, laws, norm)
       +inc = List.contains(~String, ~String.eq, code, norm)
       +inf = List.contains(~String, ~String.eq, lawful, norm)
+      +ixc = Bind.indexed(Bind.index(code), norm)
+      +ixf = Bind.indexed(Bind.index(lawful), norm)
       %Equal.sym(Bool, Bind.indexed(Bind.index(laws), norm), inl, M1.ic.indexed(laws, norm)) :
-        {Bool.pick(List<&2, Role.Mark>, Bool.and(_, Bool.not(Bind.indexed(Bind.index(code), norm))),
-          Role.Mark{norm, Role.role.of(named, Role.reached(Bind.indexed(Bind.index(lawful), norm)))} <> fast, fast)
-          == goal : List<&2, Role.Mark>}
-      %Equal.sym(Bool, Bind.indexed(Bind.index(code), norm), inc, M1.ic.indexed(code, norm)) :
-        {Bool.pick(List<&2, Role.Mark>, Bool.and(inl, Bool.not(_)),
-          Role.Mark{norm, Role.role.of(named, Role.reached(Bind.indexed(Bind.index(lawful), norm)))} <> fast, fast)
-          == goal : List<&2, Role.Mark>}
-      %Equal.sym(Bool, Bind.indexed(Bind.index(lawful), norm), inf, M1.ic.indexed(lawful, norm)) :
-        {Bool.pick(List<&2, Role.Mark>, Bool.and(inl, Bool.not(inc)),
+        {Bool.pick(List<&2, Role.Mark>,
+          Bool.and(Bool.and(_, Bool.not(ixc)), Bool.not(Role.source(lib, ixf, named, states))),
+          Role.Mark{norm, Role.role.of(named, Role.reached(ixf))} <> fast, fast) == goal : List<&2, Role.Mark>}
+      %Equal.sym(Bool, ixc, inc, M1.ic.indexed(code, norm)) :
+        {Bool.pick(List<&2, Role.Mark>,
+          Bool.and(Bool.and(inl, Bool.not(_)), Bool.not(Role.source(lib, ixf, named, states))),
+          Role.Mark{norm, Role.role.of(named, Role.reached(ixf))} <> fast, fast) == goal : List<&2, Role.Mark>}
+      %Equal.sym(Bool, ixf, inf, M1.ic.indexed(lawful, norm)) :
+        {Bool.pick(List<&2, Role.Mark>,
+          Bool.and(Bool.and(inl, Bool.not(inc)), Bool.not(Role.source(lib, _, named, states))),
           Role.Mark{norm, Role.role.of(named, Role.reached(_))} <> fast, fast) == goal : List<&2, Role.Mark>}
-      %Equal.sym(List<&2, Role.Mark>, fast, Laws.role.marks(rest, laws, lawful, code),
-        rf.marks(rest, laws, lawful, code)) :
-        {Bool.pick(List<&2, Role.Mark>, Bool.and(inl, Bool.not(inc)),
+      %Equal.sym(List<&2, Role.Mark>, fast, Laws.role.marks(rest, lib, laws, lawful, code),
+        rf.marks(rest, lib, laws, lawful, code)) :
+        {Bool.pick(List<&2, Role.Mark>,
+          Bool.and(Bool.and(inl, Bool.not(inc)), Bool.not(Role.source(lib, inf, named, states))),
           Role.Mark{norm, Laws.role.given(named, inf)} <> _, _) == goal : List<&2, Role.Mark>}
       {==}
+
+# an or that stops at a True is the or
+law rf.or:
+  for b: Bool
+  for -x: Bool
+  for -y: Bool
+  for ih: {x == y : Bool}
+  {Lazy.or_else(b, _u => x) == Bool.or(b, y) : Bool}
+
+def rf.or(b, _x, _y, ih):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      ih
+
+# the search for a main.bend is the law's
+law rf.entered:
+  for fs: List<&2, Role.Fact>
+  {Role.entered(fs) == Laws.role.entered(fs) : Bool}
+
+def rf.entered(fs):
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{Role.Fact{norm, deps, named, entry, states}, +rest}:
+      rf.or(entry, Role.entered(rest), Laws.role.entered(rest), rf.entered(rest))
+
+# an item's test is the law's
+law rf.is_law:
+  for k: Outline.ItemKind
+  {Role.is_law(k) == Laws.role.lawful_item(k) : Bool}
+
+def rf.is_law(k):
+  match k:
+    case Outline.IImport{}:
+      {==}
+    case Outline.IDef{}:
+      {==}
+    case Outline.ILaw{}:
+      {==}
+    case Outline.IType{}:
+      {==}
+    case Outline.ICtor{}:
+      {==}
+    case Outline.ILocal{}:
+      {==}
+
+# the search for a law among the items is the law's
+law rf.states:
+  for items: List<&2, Outline.Item>
+  {Role.states(items) == Laws.role.states(items) : Bool}
+
+def rf.states(items):
+  match items:
+    case Nil{}:
+      {==}
+    case Con{Outline.Item{+kind, name, line, sig, doc, path}, +rest}:
+      Equal.trans(Bool, Lazy.or_else(Role.is_law(kind), _u => Role.states(rest)),
+        Lazy.or_else(Laws.role.lawful_item(kind), _u => Role.states(rest)),
+        Bool.or(Laws.role.lawful_item(kind), Laws.role.states(rest)),
+        Equal.cong(Bool, Bool, z => Lazy.or_else(z, _u => Role.states(rest)), Role.is_law(kind),
+          Laws.role.lawful_item(kind), rf.is_law(kind)),
+        rf.or(Laws.role.lawful_item(kind), Role.states(rest), Laws.role.states(rest), rf.states(rest)))
 
 # a search that stops at the first mark is the pick of its role
 law rf.either:
@@ -147,8 +217,10 @@ def rf.either(b, _r, _x, _y, ih):
     case False{}:
       ih
 
-def Laws.fact_reads(_path, _text, _toks, _tree, _bound, _items):
-  {==}
+def Laws.fact_reads(path, _text, _toks, _tree, _bound, items):
+  Equal.cong(Bool, Role.Fact, z => Role.Fact{Imports.norm(path), Imports.targets(items, Imports.norm(path)),
+    Role.of_path(path), String.eq(Paths.base(path), "main.bend"), z}, Role.states(items), Laws.role.states(items),
+    rf.states(items))
 
 def Laws.fact_of_text(_path, _text):
   {==}
@@ -169,19 +241,21 @@ def Laws.marks_follow_imports(fs):
   +ls = Role.reach(fs, Role.roots(fs))
   +lf = Role.reach(fs, Role.lawful(fs))
   +cd = Role.reach(fs, Role.code(fs, ls))
+  +lib = Bool.not(Role.entered(fs))
   %rf.roots(fs) :
     {Role.marks.facts(fs)
-      == Laws.role.marks(fs, Role.reach(fs, _), Role.reach(fs, Laws.role.lawful(fs)),
+      == Laws.role.marks(fs, Bool.not(Laws.role.entered(fs)), Role.reach(fs, _), Role.reach(fs, Laws.role.lawful(fs)),
         Role.reach(fs, Laws.role.code(fs, Role.reach(fs, _)))) : List<&2, Role.Mark>}
   %rf.lawful(fs) :
     {Role.marks.facts(fs)
-      == Laws.role.marks(fs, ls, Role.reach(fs, _), Role.reach(fs, Laws.role.code(fs, ls)))
-      : List<&2, Role.Mark>}
+      == Laws.role.marks(fs, Bool.not(Laws.role.entered(fs)), ls, Role.reach(fs, _),
+        Role.reach(fs, Laws.role.code(fs, ls))) : List<&2, Role.Mark>}
   %rf.code(fs, ls) :
-    {Role.marks.facts(fs) == Laws.role.marks(fs, ls, lf, Role.reach(fs, _)) : List<&2, Role.Mark>}
-  Equal.sym(List<&2, Role.Mark>, Laws.role.marks(fs, ls, lf, cd), Role.marks.facts(fs),
-    Equal.sym(List<&2, Role.Mark>, Role.marks.of(fs, ls, lf, cd), Laws.role.marks(fs, ls, lf, cd),
-      rf.marks(fs, ls, lf, cd)))
+    {Role.marks.facts(fs)
+      == Laws.role.marks(fs, Bool.not(Laws.role.entered(fs)), ls, lf, Role.reach(fs, _)) : List<&2, Role.Mark>}
+  %rf.entered(fs) :
+    {Role.marks.facts(fs) == Laws.role.marks(fs, Bool.not(_), ls, lf, cd) : List<&2, Role.Mark>}
+  rf.marks(fs, lib, ls, lf, cd)
 
 def Laws.marks_of_run(_ss):
   {==}

@@ -8,7 +8,9 @@
 # proof may state laws of its own. So `LAWS.bend` can be nothing but
 # `import ./laws/x.bend as X` lines, the files it reaches are held to what a
 # law file is held to, and the code they state laws about, which main.bend
-# imports, is still code. Pure.
+# imports, is still code. A library has no main.bend, so there the imports
+# cannot tell its source from its laws: in a run with none, a file a
+# LAWS.bend reaches that states no `law` is code. Pure.
 import Base
 import ./paths.bend as Paths
 import ./src.bend as Src
@@ -67,22 +69,39 @@ def reached(laws: Bool) -> Role:
   Bool.pick(Role, laws, Laws{}, Proof{})
 
 # one file as the walk reads it: its normalized path, what it imports, its
-# role by name, and whether it is a package's entry (a main.bend)
+# role by name, whether it is a package's entry (a main.bend), and whether it
+# states a law
 type Fact is Data:
-  Fact{norm: String, deps: List<&2, String>, named: Role, entry: Bool}
+  Fact{norm: String, deps: List<&2, String>, named: Role, entry: Bool, states: Bool}
+
+# is an item a `law`?
+def is_law(k: Outline.ItemKind) -> Bool:
+  match k:
+    case Outline.ILaw{}:
+      True{}
+    case other:
+      False{}
+
+# does a file state a law: is one of its items a `law`?
+def states(items: List<&2, Outline.Item>) -> Bool:
+  match items:
+    case Nil{}:
+      False{}
+    case Con{Outline.Item{kind, _name, _line, _sig, _doc, _path}, rest}:
+      Lazy.or_else(is_law(kind), _u => states(rest))
 
 # a parsed file read down to its fact
 def fact(s: Src.Src) -> Fact:
-  Src.Src{+path, _text, _toks, _tree, _bound, items} = s
+  Src.Src{+path, _text, _toks, _tree, _bound, +items} = s
   +n = Imports.norm(path)
-  Fact{n, Imports.targets(items, n), of_path(path), String.eq(Paths.base(path), "main.bend")}
+  Fact{n, Imports.targets(items, n), of_path(path), String.eq(Paths.base(path), "main.bend"), states(items)}
 
 # a file's fact read from its text alone: lexed and outlined for its imports,
 # never parsed, so a file read only for its place in the graph costs little
 def fact.text(+path: String, +text: String) -> Fact:
   +n = Imports.norm(path)
-  Fact{n, Imports.targets(Outline.of_tokens(text, Lex.tokens(text)), n), of_path(path),
-    String.eq(Paths.base(path), "main.bend")}
+  +items = Outline.of_tokens(text, Lex.tokens(text))
+  Fact{n, Imports.targets(items, n), of_path(path), String.eq(Paths.base(path), "main.bend"), states(items)}
 
 # every file's fact, in order
 def facts(ss: List<&2, Src.Src>) -> List<&2, Fact>:
@@ -104,7 +123,7 @@ def edges(fs: List<&2, Fact>) -> List<&2, Imports.Edge>:
   match fs:
     case Nil{}:
       Nil{}
-    case Con{Fact{norm, deps, _named, _entry}, rest}:
+    case Con{Fact{norm, deps, _named, _entry, _states}, rest}:
       Imports.Edge{norm, deps} <> edges(rest)
 
 # the paths of the files
@@ -112,7 +131,7 @@ def paths(fs: List<&2, Fact>) -> List<&2, String>:
   match fs:
     case Nil{}:
       Nil{}
-    case Con{Fact{norm, _deps, _named, _entry}, rest}:
+    case Con{Fact{norm, _deps, _named, _entry, _states}, rest}:
       norm <> paths(rest)
 
 # the roots of the laws: every LAWS.bend and PROOF.bend
@@ -120,7 +139,7 @@ def roots(fs: List<&2, Fact>) -> List<&2, String>:
   match fs:
     case Nil{}:
       Nil{}
-    case Con{Fact{norm, _deps, +named, _entry}, rest}:
+    case Con{Fact{norm, _deps, +named, _entry, _states}, rest}:
       +more = roots(rest)
       Bool.pick(List<&2, String>, is_law_file(named), norm <> more, more)
 
@@ -129,7 +148,7 @@ def lawful(fs: List<&2, Fact>) -> List<&2, String>:
   match fs:
     case Nil{}:
       Nil{}
-    case Con{Fact{norm, _deps, +named, _entry}, rest}:
+    case Con{Fact{norm, _deps, +named, _entry, _states}, rest}:
       +more = lawful(rest)
       Bool.pick(List<&2, String>, is_laws(named), norm <> more, more)
 
@@ -141,7 +160,7 @@ def code.fast(fs: List<&2, Fact>, +lx: Bind.Index) -> List<&2, String>:
   match fs:
     case Nil{}:
       Nil{}
-    case Con{Fact{+norm, _deps, _named, entry}, rest}:
+    case Con{Fact{+norm, _deps, _named, entry, _states}, rest}:
       +more = code.fast(rest, lx)
       Bool.pick(List<&2, String>, Bool.or(entry, Bool.not(Bind.indexed(lx, norm))), norm <> more, more)
 
@@ -156,32 +175,56 @@ def code(fs: List<&2, Fact>, +laws: List<&2, String>) -> List<&2, String>:
 def role.of(+named: Role, reach: Role) -> Role:
   Bool.pick(Role, is_law_file(named), named, reach)
 
-def marks.fast(fs: List<&2, Fact>, +lx: Bind.Index, +fx: Bind.Index, +cx: Bind.Index) -> List<&2, Mark>:
+# is there a main.bend among the files?
+def entered(fs: List<&2, Fact>) -> Bool:
+  match fs:
+    case Nil{}:
+      False{}
+    case Con{Fact{_norm, _deps, _named, entry, _states}, rest}:
+      Lazy.or_else(entry, _u => entered(rest))
+
+# is a file on the laws' side a library's own source: no main.bend in the
+# run, a LAWS.bend reaches it, it is not one itself, and it states no law?
+def source(lib: Bool, lawful: Bool, named: Role, states: Bool) -> Bool:
+  Bool.and(Bool.and(lib, lawful), Bool.not(Bool.or(is_law_file(named), states)))
+
+def marks.fast(
+  fs: List<&2, Fact>,
+  +lib: Bool,
+  +lx: Bind.Index,
+  +fx: Bind.Index,
+  +cx: Bind.Index
+) -> List<&2, Mark>:
   match fs:
     case Nil{}:
       Nil{}
-    case Con{Fact{+norm, _deps, +named, _entry}, rest}:
-      +more = marks.fast(rest, lx, fx, cx)
-      Bool.pick(List<&2, Mark>, Bool.and(Bind.indexed(lx, norm), Bool.not(Bind.indexed(cx, norm))),
-        Mark{norm, role.of(named, reached(Bind.indexed(fx, norm)))} <> more, more)
+    case Con{Fact{+norm, _deps, +named, _entry, states}, rest}:
+      +more = marks.fast(rest, lib, lx, fx, cx)
+      +lw = Bind.indexed(fx, norm)
+      Bool.pick(List<&2, Mark>,
+        Bool.and(Bool.and(Bind.indexed(lx, norm), Bool.not(Bind.indexed(cx, norm))),
+          Bool.not(source(lib, lw, named, states))),
+        Mark{norm, role.of(named, reached(lw))} <> more, more)
 
 # the marks of the files the laws reach and the code does not, in the run's
-# order: a law file when a LAWS.bend reaches it. What each walk reaches is
+# order, a library's own source left out: a law file when a LAWS.bend
+# reaches it. What each walk reaches is
 # put in the binder's index once, and each file asks the three indexes,
 # where three scans for every file were the files squared (1.7 s of the 5 s
 # the marks took on a project of 4,062 files)
 def marks.of(
   fs: List<&2, Fact>,
+  +lib: Bool,
   +laws: List<&2, String>,
   +lawful: List<&2, String>,
   +code: List<&2, String>
 ) -> List<&2, Mark>:
-  marks.fast(fs, Bind.index(laws), Bind.index(lawful), Bind.index(code))
+  marks.fast(fs, lib, Bind.index(laws), Bind.index(lawful), Bind.index(code))
 
 # the role of every file on the laws' side of a graph given as facts
 def marks.facts(+fs: List<&2, Fact>) -> List<&2, Mark>:
   +ls = reach(fs, roots(fs))
-  marks.of(fs, ls, reach(fs, lawful(fs)), reach(fs, code(fs, ls)))
+  marks.of(fs, Bool.not(entered(fs)), ls, reach(fs, lawful(fs)), reach(fs, code(fs, ls)))
 
 # the role of every file on the laws' side. Both walks are the one every
 # project rule takes over imports (src/rules/imports.bend), each from all its
