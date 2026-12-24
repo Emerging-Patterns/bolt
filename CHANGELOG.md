@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.73.0](https://github.com/Emerging-Patterns/bolt/compare/v1.72.0...v1.73.0) (2026-12-24)
+
+
+### Features
+
+* **rules:** program (U021), the program's own name read as its first argument ([#428](https://github.com/Emerging-Patterns/bolt/issues/428)) ([8764c40](https://github.com/Emerging-Patterns/bolt/commit/8764c401def53f4b47316c658907d4df599adb0c))
+
 ## [1.72.0](https://github.com/Emerging-Patterns/bolt/compare/v1.71.0...v1.72.0) (2026-12-24)
 
 
