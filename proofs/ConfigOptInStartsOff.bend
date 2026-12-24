@@ -4,7 +4,10 @@ import ../src/lazy/lazy.bend as Lazy
 import ../src/config.bend as Config
 import ../laws/ConfigOptInStartsOff.bend as Laws
 
-def Laws.opt_in_off(_lims, sets, group, rule, h_opt, h_rule):
+def Laws.opt_in_off(_lims, sets, group, rule, h_free, h_opt, h_rule):
+  f = Equal.sym(Bool, Config.fixed(rule), False{}, h_free)
+  %f : {Lazy.stop(Config.Level, _, Config.Error{}, _u => Config.level.of(sets, group, rule)) == Config.Off{}
+    : Config.Level}
   r = Equal.sym(Maybe<&2, Config.Level>, Config.set_level(sets, rule), None{}, h_rule)
   %r : {Maybe.default(&2, Config.Level, _,
     Lazy.stop(Config.Level, Config.opt_in(rule), Config.Off{},

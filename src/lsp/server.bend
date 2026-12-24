@@ -335,7 +335,7 @@ def pub.answer(~fs: F.Files, ask: W.Ask) -> IO(W.Answer):
     case W.Entries{dir}:
       do IO<W.Answer>:
         es : List<&2, String> <- F.entries(fs, dir)
-        return W.Listed{es}
+        return W.listed(es)
     case W.Contents{path}:
       do IO<W.Answer>:
         m : Maybe<&2, String> <- F.read(fs, path)

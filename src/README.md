@@ -23,8 +23,9 @@ finding is source `bolt(style:wrap)` and code `S003`. `bolt check --json`
 prints the same findings as one JSON object (`lint/report.bend`,
 `laws/OutputJsonListsFindings.bend`), with the same exit code.
 A path that cannot be read, a missing file or a directory named on the
-command line, is a `read` finding (`Cannot read this file.`), graded with
-correctness. The exit code is 1 when anything was an error. `nix profile install
+command line, is a `read` finding (`Cannot read this file.`), always an
+error, whatever `bolt.bend` says; so is a directory the walk is not allowed
+to list. The exit code is 1 when anything was an error. `nix profile install
 github:Emerging-Patterns/bolt` is what puts it on the PATH as `bolt`.
 
 ## bolt.bend

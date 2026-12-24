@@ -27,6 +27,7 @@ law opt_in_off:
   for +sets: List<&2, Config.LevelSet>
   for +group: String
   for +rule: String
+  for h_free: {Config.fixed(rule) == False{} : Bool}
   for h_opt: {Config.opt_in(rule) == True{} : Bool}
   for h_rule: {Config.set_level(sets, rule) == None{} : Maybe<&2, Config.Level>}
   {Config.level(Config.Config{sets, lims}, group, rule) == Config.Off{} : Config.Level}

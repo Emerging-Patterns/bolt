@@ -9,9 +9,12 @@ import ./lemmas/PlannerWalkInduction.bend as M1
 
 def Laws.walk_files(world, h):
   e = Equal.sym(List<&2, String>, W.paths.of(world), [], h)
+  r = Plan.refused(Plan.walk.read(Plan.tree(world)), world)
   %e : {Plan.files.named(_, world)
-    == List.sort(~String, ~String.is_le, D1.found_in(D1.bfs(100000n, world, ["."]), world))
+    == List.sort(~String, ~String.is_le,
+      List.append(&2, String, D1.found_in(D1.bfs(100000n, world, ["."]), world),
+        Plan.refused(Plan.walk.read(Plan.tree(world)), world)))
     : List<&2, String>}
-  Equal.cong(List<&2, String>, List<&2, String>, xs => List.sort(~String, ~String.is_le, xs),
-    Plan.walk.found(Plan.tree(world)), D1.found_in(D1.bfs(100000n, world, ["."]), world),
-    L1.walk_bfs(100000n, world))
+  Equal.cong(List<&2, String>, List<&2, String>,
+    xs => List.sort(~String, ~String.is_le, List.append(&2, String, xs, r)), Plan.walk.found(Plan.tree(world)),
+    D1.found_in(D1.bfs(100000n, world, ["."]), world), L1.walk_bfs(100000n, world))

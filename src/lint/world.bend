@@ -17,8 +17,8 @@ type Ask is Data:
   Entries{dir: String}
   Contents{path: String}
 
-# the answer to one question. A directory that cannot be opened lists as
-# empty, as src/walk/dir.c answers. A text asked of a path that is a
+# the answer to one question. A directory the system does not let bolt list
+# is `Unread`, and lists nothing; one that is gone lists as empty. A text asked of a path that is a
 # directory is `Directory`, not a read: it has no text.
 type Answer is Data:
   Listed{names: List<&2, String>}
@@ -98,6 +98,48 @@ def listing.got(m: Maybe<&2, Answer>) -> List<&2, String>:
 # the directory is not listed yet
 def listing(world: World, dir: String) -> List<&2, String>:
   listing.got(answer(world, Entries{dir}))
+
+# do a listing's names say it was refused? The effect says so with the one
+# name "/", which no entry can have (src/walk/disk.bend)
+def refusal(names: List<&2, String>) -> Bool:
+  match names:
+    case Con{n, Nil{}}:
+      String.eq(n, "/")
+    case _other:
+      False{}
+
+def listed.go(no: Bool, names: List<&2, String>) -> Answer:
+  match no:
+    case True{}:
+      Unread{}
+    case False{}:
+      Listed{names}
+
+# the answer a listing's names make
+def listed(+names: List<&2, String>) -> Answer:
+  listed.go(refusal(names), names)
+
+def refused.answer(a: Answer) -> Bool:
+  match a:
+    case Listed{_names}:
+      False{}
+    case Read{_text}:
+      False{}
+    case Unread{}:
+      True{}
+    case Directory{}:
+      False{}
+
+def refused.got(m: Maybe<&2, Answer>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{a}:
+      refused.answer(a)
+
+# does the World say the directory could not be listed?
+def refused(world: World, dir: String) -> Bool:
+  refused.got(answer(world, Entries{dir}))
 
 # a read's text; anything else is no text
 def text.answer(a: Answer) -> Maybe<&2, String>:

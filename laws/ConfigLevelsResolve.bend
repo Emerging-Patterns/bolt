@@ -1,5 +1,6 @@
 # A rule's level is its own setting, else its group's setting, else its
-# group's default.
+# group's default. `read`, a path bolt could not read, is the exception: it
+# is always an error (laws/OutputUnreadablePathReported.bend).
 #
 # also rests on: laws/LevelOwn.bend
 import Base
@@ -37,6 +38,7 @@ law level_group:
   for +group: String
   for +rule: String
   for +l: Config.Level
+  for h_free: {Config.fixed(rule) == False{} : Bool}
   for h_rule: {Config.set_level(sets, rule) == None{} : Maybe<&2, Config.Level>}
   for h_opt: {Config.opt_in(rule) == False{} : Bool}
   for h_group: {Config.set_level(sets, group) == Some{l} : Maybe<&2, Config.Level>}
@@ -49,6 +51,7 @@ law level_default:
   for +sets: List<&2, Config.LevelSet>
   for +group: String
   for +rule: String
+  for h_free: {Config.fixed(rule) == False{} : Bool}
   for h_rule: {Config.set_level(sets, rule) == None{} : Maybe<&2, Config.Level>}
   for h_opt: {Config.opt_in(rule) == False{} : Bool}
   for h_group: {Config.set_level(sets, group) == None{} : Maybe<&2, Config.Level>}
