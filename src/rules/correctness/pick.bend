@@ -6,7 +6,9 @@
 # and `more`. In one branch, the recursion runs even when the other branch
 # was the answer: a search never stops early and walks the whole input
 # (a lookup by key, a sorted insert). Match on the Bool instead,
-# in a helper that takes it as a parameter. A self-call is the def's name
+# in a helper that takes it as a parameter. A branch that is a lambda
+# (`Bool.pick(Unit -> T, hit, _u => x, _u => go(rest))(Unit{})`) is a value,
+# and only the one applied runs, so it is left alone. A self-call is the def's name
 # followed by `(..)`: a parameter or a value named like the def is not one. A
 # pick nested in a branch of one already reported is not reported again; one
 # nested in its condition is. A
@@ -34,13 +36,19 @@ import ../../syntax/tree.bend as Tree
 import ../calls.bend as Calls
 import ../../lazy/lazy.bend as Lazy
 
+# does evaluating a branch run a call of the def? A branch that is a lambda
+# (a `=>` of its own, `_u => go(rest)`) is a value: the pick hands it back
+# and only the one applied runs
+def runs(+branch: Tree.Node, +name: String) -> Bool:
+  Bool.and(Bool.not(Calls.has_lam(branch)), Calls.calls(branch, name))
+
 # do both branches (the third and fourth arguments) call the def?
 def both(+as: List<&2, Tree.Node>, +name: String) -> Bool:
-  Bool.and(Calls.calls(Calls.arg(as, 2n), name), Calls.calls(Calls.arg(as, 3n), name))
+  Bool.and(runs(Calls.arg(as, 2n), name), runs(Calls.arg(as, 3n), name))
 
 # does either branch call the def?
 def once(+as: List<&2, Tree.Node>, +name: String) -> Bool:
-  Bool.or(Calls.calls(Calls.arg(as, 2n), name), Calls.calls(Calls.arg(as, 3n), name))
+  Bool.or(runs(Calls.arg(as, 2n), name), runs(Calls.arg(as, 3n), name))
 
 # is argument nth of a group quiet: the group's own quiet, or, in a branch
 # (the third or fourth argument) of a reported pick, hushed
@@ -82,7 +90,7 @@ def walk(nn: Tree.Node, +name: String, +path: String, +quiet: Bool, +hush: Bool,
         walk(rest, name, path, quiet, hush, at)])
       Bool.pick(List<&2, F.Finding>, two,
         F.Finding{path, l, c, 9, "pick",
-          name ++ " calls itself in both branches of Bool.pick, which evaluates both, so both calls run; bind the call once above the pick."}
+          name ++ " calls itself in both branches of Bool.pick, which evaluates both, so both calls run; bind the call once above the pick, or, where the two calls differ, branch with `match` on the condition."}
           <> more,
         Bool.pick(List<&2, F.Finding>, one,
           F.Finding{path, l, c, 9, "pick",

@@ -2160,6 +2160,52 @@ def Laws.inert_tail(path, _text, tree, _toks, _bound, _items, _text2, tree2, _to
 # pick
 # ----
 
+# a node read that way is a `=>` as it was
+law inert.lam:
+  for n: Tree.Node
+  {Calls.kind.leaf(~Calls.kind.lam, D1.inert.node(n)) == Calls.kind.leaf(~Calls.kind.lam, n) : Bool}
+
+def inert.lam(n):
+  Equal.cong(Maybe<&2, Lex.TokKind>, Bool,
+    m => Calls.kind.of(~Calls.kind.lam, m), Calls.leaf.kind(D1.inert.node(n)), Calls.leaf.kind(n),
+    inert.leaf_kind(n))
+
+# a chain read that way is a lambda as it was
+law inert.has_lam:
+  for p: Tree.Node
+  {Calls.has_lam(D1.inert.node(p)) == Calls.has_lam(p) : Bool}
+
+def inert.has_lam(p):
+  match p:
+    case Tree.NCons{+h, +rest}:
+      inert.or_else(Calls.kind.leaf(~Calls.kind.lam, D1.inert.node(h)), Calls.kind.leaf(~Calls.kind.lam, h),
+        Calls.has_lam(D1.inert.node(rest)), Calls.has_lam(rest), inert.lam(h), inert.has_lam(rest))
+    case Tree.Leaf{tok}: {==}
+    case Tree.Group{o, gk, cl}: {==}
+    case Tree.Stmt{sk, sks, sb}: {==}
+    case Tree.NNil{}: {==}
+
+# evaluating the nth argument of a group read that way runs the call it did
+law inert.runs.nth:
+  for +kids: Tree.Node
+  for +n: Nat
+  for +name: String
+  for +en: {D1.inert.marked(name) == False{} : Bool}
+  for +ek: {D1.inert.ok(kids) == True{} : Bool}
+  {Pick.runs(Calls.arg(Calls.args(D1.inert.node(kids)), n), name) == Pick.runs(Calls.arg(Calls.args(kids), n), name)
+    : Bool}
+
+def inert.runs.nth(kids, n, name, en, ek):
+  +a = Calls.arg(Calls.args(kids), n)
+  %Equal.sym(List<&2, Tree.Node>, Calls.args(D1.inert.node(kids)), inert.nodes(Calls.args(kids)), inert.args(kids)) :
+    {Pick.runs(Calls.arg(_, n), name) == Pick.runs(a, name) : Bool}
+  %Equal.sym(Tree.Node, Calls.arg(inert.nodes(Calls.args(kids)), n), D1.inert.node(a), inert.arg(Calls.args(kids),
+    n)) : {Pick.runs(_, name) == Pick.runs(a, name) : Bool}
+  %inert.has_lam(a) : {Pick.runs(D1.inert.node(a), name) == Bool.and(Bool.not(_), Calls.calls(a, name)) : Bool}
+  %inert.calls(a, name, en, inert.ok.arg(kids, n, ek)) :
+    {Pick.runs(D1.inert.node(a), name) == Bool.and(Bool.not(Calls.has_lam(D1.inert.node(a))), _) : Bool}
+  {==}
+
 # both branches of a pick read that way call the def as they did
 law inert.pick.both:
   for +kids: Tree.Node
@@ -2169,11 +2215,11 @@ law inert.pick.both:
   {Pick.both(Calls.args(D1.inert.node(kids)), name) == Pick.both(Calls.args(kids), name) : Bool}
 
 def inert.pick.both(kids, name, en, ek):
-  +l2 = Calls.calls(Calls.arg(Calls.args(D1.inert.node(kids)), 2n), name)
-  +l3 = Calls.calls(Calls.arg(Calls.args(D1.inert.node(kids)), 3n), name)
-  %inert.calls.nth(kids, 2n, name, en, ek) : {Bool.and(l2, l3) == Bool.and(_, Calls.calls(Calls.arg(Calls.args(kids),
-    3n), name)) : Bool}
-  %inert.calls.nth(kids, 3n, name, en, ek) : {Bool.and(l2, l3) == Bool.and(l2, _) : Bool}
+  +l2 = Pick.runs(Calls.arg(Calls.args(D1.inert.node(kids)), 2n), name)
+  +l3 = Pick.runs(Calls.arg(Calls.args(D1.inert.node(kids)), 3n), name)
+  %inert.runs.nth(kids, 2n, name, en, ek) : {Bool.and(l2, l3) == Bool.and(_,
+    Pick.runs(Calls.arg(Calls.args(kids), 3n), name)) : Bool}
+  %inert.runs.nth(kids, 3n, name, en, ek) : {Bool.and(l2, l3) == Bool.and(l2, _) : Bool}
   {==}
 
 # either branch of a pick read that way calls the def as it did
@@ -2185,11 +2231,11 @@ law inert.pick.once:
   {Pick.once(Calls.args(D1.inert.node(kids)), name) == Pick.once(Calls.args(kids), name) : Bool}
 
 def inert.pick.once(kids, name, en, ek):
-  +l2 = Calls.calls(Calls.arg(Calls.args(D1.inert.node(kids)), 2n), name)
-  +l3 = Calls.calls(Calls.arg(Calls.args(D1.inert.node(kids)), 3n), name)
-  %inert.calls.nth(kids, 2n, name, en, ek) : {Bool.or(l2, l3) == Bool.or(_, Calls.calls(Calls.arg(Calls.args(kids),
-    3n), name)) : Bool}
-  %inert.calls.nth(kids, 3n, name, en, ek) : {Bool.or(l2, l3) == Bool.or(l2, _) : Bool}
+  +l2 = Pick.runs(Calls.arg(Calls.args(D1.inert.node(kids)), 2n), name)
+  +l3 = Pick.runs(Calls.arg(Calls.args(D1.inert.node(kids)), 3n), name)
+  %inert.runs.nth(kids, 2n, name, en, ek) : {Bool.or(l2, l3) == Bool.or(_,
+    Pick.runs(Calls.arg(Calls.args(kids), 3n), name)) : Bool}
+  %inert.runs.nth(kids, 3n, name, en, ek) : {Bool.or(l2, l3) == Bool.or(l2, _) : Bool}
   {==}
 
 # the hush a pick hands its arguments: reported in both branches or in one
@@ -2216,7 +2262,7 @@ def inert.pick.body(
   +more = List.concat(&2, F.Finding, [inner, outer])
   Bool.pick(List<&2, F.Finding>, two,
     F.Finding{path, l, c, 9, "pick",
-      name ++ " calls itself in both branches of Bool.pick, which evaluates both, so both calls run; bind the call once above the pick."}
+      name ++ " calls itself in both branches of Bool.pick, which evaluates both, so both calls run; bind the call once above the pick, or, where the two calls differ, branch with `match` on the condition."}
       <> more,
     Bool.pick(List<&2, F.Finding>, one,
       F.Finding{path, l, c, 9, "pick",
@@ -6025,7 +6071,7 @@ def inert.eager.at(
   +more = List.concat(&2, F.Finding, [wk, wr])
   Bool.pick(List<&2, F.Finding>, Bool.and(now, Bool.and(call, mine)),
     F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
-      t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; bind it above the pick, or branch with `match` on the condition."}
+      t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
       <> more,
     more)
 
@@ -6058,10 +6104,10 @@ def inert.eager.fin(now, call, b, t, l, c, wk, wr, ns, self, path, ef, ep):
       inert.pick_off(Bool.and(now, Bool.and(call, Bool.and(Bool.not(String.eq(ct, self)), List.contains(~String,
         ~String.eq, ns, ct)))),
         F.Finding{path, l, c, U32.from_nat(String.length(ct)), "eager",
-          ct ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; bind it above the pick, or branch with `match` on the condition."}
+          ct ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
           <> more,
         F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
-          t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; bind it above the pick, or branch with `match` on the condition."}
+          t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
           <> more, more,
         inert.and3_false(now, call, Bool.not(String.eq(ct, self)), List.contains(~String, ~String.eq, ns, ct),
           inert.contains_marked(ns, ct, ep, M1.inert.cut_marked(t, ef))))

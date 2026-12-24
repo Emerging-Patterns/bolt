@@ -5,8 +5,9 @@
 # one under Bool.and/or; a call to a neighbour is the same bug and neither
 # sees it (a game's overlap test moved out of a pick branch took a scene from
 # 31 to 55 fps; one `gaps(..)` in a branch here ran on every file the linter
-# read, 88 s of a 100 s run). Bind the call above the pick (`+x = gaps(..)`),
-# or branch with `match` on the condition. For a search that recurses, carry
+# read, 88 s of a 100 s run). Branch with `match` on the condition, in a
+# helper that takes it as a parameter; a call bound above the pick is out of
+# this rule's sight and still runs every time. For a search that recurses, carry
 # the test as a Bool into the next call (`go(rest, k, test(h))`) and match on
 # it first: the step stays a tail call and compiles to a loop, where a thunk
 # around the recursive call (`Lazy.or_else(hit, _u => go(rest))`) allocates a
@@ -155,7 +156,7 @@ def work(
           work(rest, ns, self, path, now, work.seg(k, seg), keep)])
       Bool.pick(List<&2, F.Finding>, report,
         F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
-          t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; bind it above the pick, or branch with `match` on the condition."}
+          t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
           <> more,
         more)
     case Tree.NCons{Tree.Leaf{Lex.Tok{+k, t, l, c}}, rest}:
