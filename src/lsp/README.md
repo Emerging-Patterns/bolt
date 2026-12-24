@@ -113,6 +113,9 @@ so a parameter stays a parameter at each use and a constructor of the file
 is one wherever it appears; a name from elsewhere is read by its shape
 (`Bool.pick` a function, `U32` a type, `Nil{` a constructor). Comments,
 strings and numbers are left to the editor's grammar.
+A rename is refused too when the new name is no name (`1x`, a keyword), or when
+it would change what a name means: with it in place, the binder must find the
+same positions bound together (laws/RenameKeepsMeanings.bend).
 
 Not yet: exact ranges for top-level items (an item is its line), rename
 across files, percent-encoded URIs when matching open documents.

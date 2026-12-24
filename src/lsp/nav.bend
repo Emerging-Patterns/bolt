@@ -9,6 +9,9 @@ import Base
 import ../syntax/outline.bend as Outline
 import ../syntax/word.bend as Word
 import ../syntax/bind.bend as Bind
+import ../syntax/lex.bend as Lex
+import ../syntax/tree.bend as Tree
+import ../lazy/lazy.bend as Lazy
 import ./files/service.bend as F
 import ./docs.bend as Docs
 import ./path.bend as Path
@@ -344,6 +347,79 @@ def sites(~fs: F.Files, docs: List<&2, Docs.Doc>, +uri: String, line: U32, col: 
     text : String <- load(~fs, docs, uri, Proto.path(uri))
     return sites.in(text, line, col)
 
+# is a text one name and nothing else, and no keyword?
+def is_name.of(toks: List<&2, Lex.Tok>) -> Bool:
+  match toks:
+    case Con{Lex.Tok{Lex.TName{}, _t, _l, _c}, Nil{}}:
+      True{}
+    case Con{Lex.Tok{Lex.TUpper{}, _t, _l, _c}, Nil{}}:
+      True{}
+    case Con{Lex.Tok{Lex.TDotted{}, _t, _l, _c}, Nil{}}:
+      True{}
+    case _other:
+      False{}
+
+# is a text one name and nothing else, and no keyword?
+def is_name(text: String) -> Bool:
+  is_name.of(Lex.tokens(text))
+
+# is a position among these?
+def placed(ps: List<&2, Bind.Pos>, +line: U32, +col: U32) -> Bool:
+  match ps:
+    case Nil{}:
+      False{}
+    case Con{Bind.Pos{l, c}, rest}:
+      Lazy.or_else(Bool.and(U32.is_eq(l, line), U32.is_eq(c, col)), _u => placed(rest, line, col))
+
+# a token as a rename leaves it: the new name at one of the positions, and
+# itself anywhere else. It stays where it was read, so the positions still
+# name it
+def swap.tok(hit: Bool, tok: Lex.Tok, +new: String) -> Lex.Tok:
+  match hit:
+    case True{}:
+      Lex.Tok{_k, _t, l, c} = tok
+      Lex.Tok{Lex.refine_name(new), new, l, c}
+    case False{}:
+      tok
+
+# the tokens as a rename of a name at these positions leaves them
+def swap(toks: List<&2, Lex.Tok>, +at: List<&2, Bind.Pos>, +name: String, +new: String) -> List<&2, Lex.Tok>:
+  match toks:
+    case Nil{}:
+      Nil{}
+    case Con{Lex.Tok{k, +t, +l, +c}, rest}:
+      swap.tok(Lazy.and_then(String.eq(t, name), _u => placed(at, l, c)), Lex.Tok{k, t, l, c}, new)
+        <> swap(rest, at, name, new)
+
+# are these the same positions, in the same order?
+def same(ps: List<&2, Bind.Pos>, qs: List<&2, Bind.Pos>) -> Bool:
+  match ps qs:
+    case Nil{} Nil{}:
+      True{}
+    case Con{Bind.Pos{l, c}, ps2} Con{Bind.Pos{m, d}, qs2}:
+      Lazy.and_then(Bool.and(U32.is_eq(l, m), U32.is_eq(c, d)), _u => same(ps2, qs2))
+    case _ps _qs:
+      False{}
+
+# the positions of sites
+def sites.at(s: Sites) -> List<&2, Bind.Pos>:
+  Sites{_mine, at} = s
+  at
+
+# the positions a document binds together with the first of these
+def again(at: List<&2, Bind.Pos>, +b: Bind.Bound) -> List<&2, Bind.Pos>:
+  match at:
+    case Nil{}:
+      Nil{}
+    case Con{Bind.Pos{l, c}, _rest}:
+      sites.at(sites.of(Bind.at(b, l, c), b))
+
+# does a rename leave every name meaning what it did: with the new name in
+# place, does the binder find the same positions together, none lost to
+# another binder of the new name and none of its uses taken in?
+def keeps(text: String, +at: List<&2, Bind.Pos>, name: String, new: String) -> Bool:
+  same(at, again(at, Bind.of_tree(Tree.of_tokens(swap(Lex.tokens(text), at, name, new)), [])))
+
 # the items of a document
 def outline(  # noqa: L001 IO: reads files
   ~fs: F.Files,
@@ -419,7 +495,7 @@ def candidates.via(
     case None{}:
       unqualified(~fs, items, docs, prefix, locals)
 
-def candidates.among(
+def candidates.placed(
   ~fs: F.Files,
   +items: List<&2, Outline.Item>,
   docs: List<&2, Docs.Doc>,
@@ -437,7 +513,7 @@ def candidates.in(
   prefix: String,
   line: U32
 ) -> IO(List<&2, Outline.Item>):
-  candidates.among(~fs, Outline.items(text), docs, uri, prefix, as_items(Bind.visible(Bind.bound(text), line)))
+  candidates.placed(~fs, Outline.items(text), docs, uri, prefix, as_items(Bind.visible(Bind.bound(text), line)))
 
 # what could complete the prefix typed at a line of a document: the locals
 # visible there, then items, each named by the text to insert

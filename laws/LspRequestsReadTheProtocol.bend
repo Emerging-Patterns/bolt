@@ -156,8 +156,9 @@ law encoding_reads_params:
 law rename_refuses_a_foreign_name:
   for c: Enc.Cols
   for at: List<&2, Bind.Pos>
+  for text: String
   for uri: String
   for name: String
-  for new: String
-  {Server.rename.of(c, Nav.Sites{False{}, at}, uri, name, new)
+  for +new: String
+  {Server.rename.of(c, Nav.Sites{False{}, at}, text, uri, name, new)
     == Server.Refusal{"-32803", "only a name bound in this file can be renamed"} : Server.Answer}

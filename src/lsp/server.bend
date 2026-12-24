@@ -27,6 +27,7 @@ import ./checker/answer.bend as C
 import ./files/service.bend as F
 import ./report.bend as Rep
 import ./enc.bend as Enc
+import ../syntax/bind.bend as Bind
 import ../syntax/outline.bend as Outline
 import ../syntax/lex.bend as Lex
 import ../syntax/word.bend as Word
@@ -501,12 +502,37 @@ def references.of(c: Enc.Cols, s: Nav.Sites, uri: String, name: String) -> J.Jso
   Nav.Sites{mine, at} = s
   Proto.locations(c, uri, name, at)
 
-# only a name bound in the document renames; the editor shows the refusal
-def rename.of(c: Enc.Cols, s: Nav.Sites, uri: String, name: String, new: String) -> Answer:
+# the edit, when the rename changes no meaning
+def rename.edit(keeps: Bool, c: Enc.Cols, at: List<&2, Bind.Pos>, uri: String, +name: String, +new: String) -> Answer:
+  match keeps:
+    case True{}:
+      Answer{Proto.rename(c, uri, name, new, at)}
+    case False{}:
+      Refusal{"-32803", "`" ++ new ++ "` already names something where `" ++ name ++ "` is used, or cannot stand there"}
+
+# the edit, when the new name is a name; the text is the document's
+def rename.named(
+  ok: Bool,
+  c: Enc.Cols,
+  +at: List<&2, Bind.Pos>,
+  text: String,
+  uri: String,
+  +name: String,
+  +new: String
+) -> Answer:
+  match ok:
+    case True{}:
+      rename.edit(Nav.keeps(text, at, name, new), c, at, uri, name, new)
+    case False{}:
+      Refusal{"-32602", "`" ++ new ++ "` is not a name"}
+
+# only a name bound in the document renames, to a name, and only when every
+# name still means what it did; the editor shows the refusal
+def rename.of(c: Enc.Cols, s: Nav.Sites, text: String, uri: String, name: String, +new: String) -> Answer:
   Nav.Sites{mine, at} = s
   match mine:
     case True{}:
-      Answer{Proto.rename(c, uri, name, new, at)}
+      rename.named(Nav.is_name(new), c, at, text, uri, name, new)
     case False{}:
       Refusal{"-32803", "only a name bound in this file can be renamed"}
 
@@ -541,7 +567,7 @@ def renamed(  # noqa: L001 LSP IO glue
     +col : U32 = col_in(c, params)
     s : Nav.Sites <- Nav.sites(~fs, docs, uri, line, col)
     return Work{[],
-      rename.of(c, s, uri, Word.at(text, line, col),
+      rename.of(c, s, text, uri, Word.at(text, line, col),
         Maybe.default(&2, String, Ezjson.as_str(Ezjson.get(params, "newName")), "")),
       docs}
 
