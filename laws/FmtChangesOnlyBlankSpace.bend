@@ -81,9 +81,27 @@ law heads_leave_fitting_header:
   for +l: U32
   for +c: U32
   for +rest: List<&2, Lex.Tok>
-  for e: {Head.needs(rest, 0, 3, False{}) == False{} : Bool}
+  for e: {Head.needs(rest) == False{} : Bool}
   {Head.heads.go(Lex.Tok{Lex.TKey{}, t, l, c} <> rest, Head.Out{})
     == Lex.Tok{Lex.TKey{}, t, l, c} <> Head.heads.go(rest, Head.Out{}) : List<&2, Lex.Tok>}
+
+# LAW: a header does not go on past a line break outside its brackets, but
+# over an `->`, an `&` or a `:`. So one whose `:` is not written yet needs no
+# rewriting, and the lines under it stay where they are
+law needs_stops_at_break:
+  for l1: U32
+  for c1: U32
+  for +k: Lex.TokKind
+  for t1: String
+  for t: String
+  for l: U32
+  for c: U32
+  for rest: List<&2, Lex.Tok>
+  for wide: U32
+  for brk: Bool
+  for h: {Head.halts(Head.Broke{}, k) == True{} : Bool}
+  {Head.needs.go(Lex.Tok{Lex.TNewline{}, t1, l1, c1} <> Lex.Tok{k, t, l, c} <> rest, 0, wide, brk, Head.Word{})
+    == False{} : Bool}
 
 # LAW: trim keeps the code
 law trim_keeps_code:

@@ -6,6 +6,7 @@ import ../src/fmt/line.bend as Line
 import ../src/lazy/lazy.bend as Lazy
 import ../src/syntax/lex.bend as Lex
 import ../laws/FmtChangesOnlyBlankSpace.bend as Laws
+import ./lemmas/InertTextFacts.bend as FT
 
 # a gap after a comma is a space or nothing: it adds no code
 law ln.gap:
@@ -465,7 +466,7 @@ def Laws.heads_pass_other_tokens(k, t, l, c, rest, e):
     case Lex.TKey{}:
       s = Equal.sym(Bool, Bool.and(U32.is_eq(c, 0), String.eq(t, "def")), False{}, e)
       %s : {Lex.Tok{Lex.TKey{}, t, l, c} <> Head.heads.go(rest, Lazy.either(Head.State,
-          Lazy.and_then(_, _u => Head.needs(rest, 0, 3, False{})), _v => Head.entered(Lex.Tok{Lex.TKey{}, t, l, c}),
+          Lazy.and_then(_, _u => Head.needs(rest)), _v => Head.entered(Lex.Tok{Lex.TKey{}, t, l, c}),
           _w => Head.Out{}))
         == Lex.Tok{Lex.TKey{}, t, l, c} <> Head.heads.go(rest, Head.Out{}) : List<&2, Lex.Tok>}
       {==}
@@ -525,7 +526,7 @@ def hd.never(b):
       {==}
 
 def Laws.heads_leave_fitting_header(t, l, c, rest, e):
-  s = Equal.sym(Bool, Head.needs(rest, 0, 3, False{}), False{}, e)
+  s = Equal.sym(Bool, Head.needs(rest), False{}, e)
   %s : {Lex.Tok{Lex.TKey{}, t, l, c} <> Head.heads.go(rest, Lazy.either(Head.State,
       Lazy.and_then(Bool.and(U32.is_eq(c, 0), String.eq(t, "def")), _u => _),
       _v => Head.entered(Lex.Tok{Lex.TKey{}, t, l, c}), _w => Head.Out{}))
@@ -974,3 +975,64 @@ def Laws.fmt_keeps_code(toks):
           Laws.heads_keep_code(sp, Head.Out{}),
           Equal.trans(List<&2, Lex.Tok>, Laws.code(sp), Laws.code(Line.commas(toks)), Laws.code(toks),
             Laws.runs_keep_code(Line.commas(toks), True{}), Laws.commas_keep_code(toks))))))
+
+# no header goes on past the break: the kinds that would are the ones halts
+# passes over
+def Laws.needs_stops_at_break(_l1, _c1, k, _t1, t, l, c, rest, wide, _brk, h):
+  match k:
+    case Lex.TName{}:
+      {==}
+    case Lex.TUpper{}:
+      {==}
+    case Lex.TDotted{}:
+      {==}
+    case Lex.TWild{}:
+      {==}
+    case Lex.TKey{}:
+      {==}
+    case Lex.TNum{}:
+      {==}
+    case Lex.TStr{}:
+      {==}
+    case Lex.TChar{}:
+      {==}
+    case Lex.TComment{}:
+      Empty.absurd({Head.needs.go(Lex.Tok{Lex.TComment{}, t, l, c} <> rest, 0, wide, True{}, Head.Broke{})
+        == False{} : Bool},
+        FT.inert.false_true(h))
+    case Lex.TSpace{}:
+      Empty.absurd({Head.needs.go(Lex.Tok{Lex.TSpace{}, t, l, c} <> rest, 0, wide, True{}, Head.Broke{})
+        == False{} : Bool},
+        FT.inert.false_true(h))
+    case Lex.TNewline{}:
+      Empty.absurd({Head.needs.go(Lex.Tok{Lex.TNewline{}, t, l, c} <> rest, 0, wide, True{}, Head.Broke{})
+        == False{} : Bool},
+        FT.inert.false_true(h))
+    case Lex.TOp{}:
+      {==}
+    case Lex.TColon{}:
+      Empty.absurd({Head.needs.go(Lex.Tok{Lex.TColon{}, t, l, c} <> rest, 0, wide, True{}, Head.Broke{})
+        == False{} : Bool},
+        FT.inert.false_true(h))
+    case Lex.TEq{}:
+      {==}
+    case Lex.TBind{}:
+      {==}
+    case Lex.TArrow{}:
+      Empty.absurd({Head.needs.go(Lex.Tok{Lex.TArrow{}, t, l, c} <> rest, 0, wide, True{}, Head.Broke{})
+        == False{} : Bool},
+        FT.inert.false_true(h))
+    case Lex.TLam{}:
+      {==}
+    case Lex.TAll{}:
+      {==}
+    case Lex.TAmp{}:
+      Empty.absurd({Head.needs.go(Lex.Tok{Lex.TAmp{}, t, l, c} <> rest, 0, wide, True{}, Head.Broke{})
+        == False{} : Bool},
+        FT.inert.false_true(h))
+    case Lex.TOpen{}:
+      {==}
+    case Lex.TClose{}:
+      {==}
+    case Lex.TComma{}:
+      {==}
