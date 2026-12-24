@@ -61,7 +61,10 @@ A rule with a limit names it `<slug>_max`: `reach_max` (default 20),
 The limit a file is linted at is the one in the bolt.bend that grades it,
 the nearest above it, so a nested project can set its own; the editor uses
 the same one. Unset, the rule's default holds. A number bolt cannot read as
-a U32 is 0, so a typo shows as findings. A limit under a name no rule has
+a U32 is 0, so a typo shows as findings. A setting may be written on one line
+(`def space() -> String: "warn"`). One that returns neither a string nor a
+number (`def space() -> String: warn`, the quotes forgotten) is a typo too: the
+level is error, the limit 0. A limit under a name no rule has
 (`def reach_mx()`) sets nothing, so `setting` (C011) reports it.
 
 A group sets every rule in it; a rule set by name wins over its group; an

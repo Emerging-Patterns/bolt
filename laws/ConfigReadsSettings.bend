@@ -1,13 +1,16 @@
 # A bolt.bend sets a rule or a group to a level by a def whose body is one
-# string: `def doc() -> String: "off"`, and a limit by one whose body is a
+# string, on the def's own line or under it: `def doc() -> String: "off"`, and a limit by one whose body is a
 # number (laws/ConfigLimitsResolve.bend). Each such def is one setting, read
 # in file order: its name, and its word, the string with its quotes dropped
-# or the number as written. A config is
+# or the number as written. One whose body holds neither has an empty word,
+# which is no level's, so it grades as error
+# (laws/ConfigUnknownLevelIsError.bend) and is not passed over. A config is
 # those settings, each at the level its word names, in the same order, so the
 # first setting of a name is the one that grades
 # (laws/ConfigLevelsResolve.bend reads them from the front).
 import Base
 import ../src/config.bend as Config
+import ../src/syntax/lex.bend as Lex
 import ../src/syntax/tree.bend as Tree
 import ../src/syntax/bind.bend as Bind
 
@@ -46,5 +49,36 @@ law settings_in_file_order:
   for rest: Tree.Node
   {Config.settings.go(Tree.NCons{Tree.Stmt{Tree.SDef{}, kids, body}, rest})
     == List.append(&2, Config.Setting,
-      Config.setting(Bind.declared(kids), Config.first_word(Tree.leaves(body)), Tree.line(kids)),
+      Config.setting(Bind.declared(kids), Config.first_word(Config.value(kids, body)), Tree.line(kids)),
       Config.settings.go(rest)) : List<&2, Config.Setting>}
+
+# LAW: a def's body is what its line holds after the header's `:`, then the
+# lines under it
+law value_reads_both:
+  for kids: Tree.Node
+  for body: Tree.Node
+  {Config.value(kids, body)
+    == List.append(&2, Lex.Tok, Tree.leaves(Config.past_colon(kids)), Tree.leaves(body)) : List<&2, Lex.Tok>}
+
+# LAW: what follows the `:` is all there is after it
+law past_colon_takes_rest:
+  for t: String
+  for l: U32
+  for c: U32
+  for rest: Tree.Node
+  {Config.past_colon(Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TColon{}, t, l, c}}, rest}) == rest : Tree.Node}
+
+# LAW: a bracket before it is passed over whole, a `:` inside it too
+law past_colon_skips_brackets:
+  for o: Lex.Tok
+  for kids: Tree.Node
+  for e: Maybe<&2, Lex.Tok>
+  for rest: Tree.Node
+  {Config.past_colon(Tree.NCons{Tree.Group{o, kids, e}, rest}) == Config.past_colon(rest) : Tree.Node}
+
+# LAW: a named def that returns no string and no number is a setting all the
+# same, its word empty
+law setting_without_word:
+  for n: String
+  for +line: U32
+  {Config.setting(Some{n}, None{}, line) == [Config.Setting{n, "", line}] : List<&2, Config.Setting>}

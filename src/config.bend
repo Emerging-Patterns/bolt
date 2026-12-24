@@ -26,7 +26,9 @@
 #       30
 #
 # A rule with a limit names it `<slug>_max`; unset, the rule's own default
-# holds. A number bolt cannot read as a U32 is 0, so a typo shows.
+# holds. A number bolt cannot read as a U32 is 0, so a typo shows. So does a
+# body with no string or number in it (`def style() -> String: off`): the
+# level is error, and the limit 0.
 import Base
 import ./lazy/lazy.bend as Lazy
 import ./syntax/lex.bend as Lex
@@ -113,20 +115,39 @@ def first_word(toks: List<&2, Lex.Tok>) -> Maybe<&2, String>:
 type Setting is Data:
   Setting{name: String, word: String, line: U32}
 
-# a def's name and the string it returns, at its line, as a setting
+# a def's name and the string it returns, at its line, as a setting; the
+# word of one that returns neither a string nor a number is empty, which is no
+# level's
 def setting(name: Maybe<&2, String>, word: Maybe<&2, String>, +line: U32) -> List<&2, Setting>:
   match name word:
     case Some{n} Some{w}:
       [Setting{n, w, line}]
-    case _a _b:
+    case Some{n} None{}:
+      [Setting{n, "", line}]
+    case None{} _b:
       []
+
+# what a chain holds after its first `:` outside brackets
+def past_colon(n: Tree.Node) -> Tree.Node:
+  match n:
+    case Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TColon{}, _t, _l, _c}}, rest}:
+      rest
+    case Tree.NCons{_h, rest}:
+      past_colon(rest)
+    case _other:
+      Tree.NNil{}
+
+# the tokens of a def's body: what its header's line holds after the `:`, then
+# the lines under it
+def value(kids: Tree.Node, body: Tree.Node) -> List<&2, Lex.Tok>:
+  List.append(&2, Lex.Tok, Tree.leaves(past_colon(kids)), Tree.leaves(body))
 
 # every `def x(): "level"` and `def x_max(): 30` of a tree
 def settings.go(root: Tree.Node) -> List<&2, Setting>:
   match root:
     case Tree.NCons{Tree.Stmt{Tree.SDef{}, +kids, body}, rest}:
       +ln = Tree.line(kids)
-      List.append(&2, Setting, setting(Bind.declared(kids), first_word(Tree.leaves(body)), ln), settings.go(rest))
+      List.append(&2, Setting, setting(Bind.declared(kids), first_word(value(kids, body)), ln), settings.go(rest))
     case Tree.NCons{_h, rest}:
       settings.go(rest)
     case _other:
@@ -158,19 +179,21 @@ def first_num(toks: List<&2, Lex.Tok>) -> Maybe<&2, String>:
 def limit.read(word: String) -> U32:
   Maybe.default(&2, U32, U32.read(word), 0)
 
-# a def's name and the number it returns, as a limit
+# a def's name and the number it returns, as a limit: 0 when it returns none
 def limit.one(name: Maybe<&2, String>, word: Maybe<&2, String>) -> List<&2, Limit>:
   match name word:
     case Some{n} Some{w}:
       [Limit{n, limit.read(w)}]
-    case _a _b:
+    case Some{n} None{}:
+      [Limit{n, 0}]
+    case None{} _b:
       []
 
 # every `def x_max(): 30` of a tree
 def limits.go(root: Tree.Node) -> List<&2, Limit>:
   match root:
-    case Tree.NCons{Tree.Stmt{Tree.SDef{}, kids, body}, rest}:
-      List.append(&2, Limit, limit.one(Bind.declared(kids), first_num(Tree.leaves(body))), limits.go(rest))
+    case Tree.NCons{Tree.Stmt{Tree.SDef{}, +kids, body}, rest}:
+      List.append(&2, Limit, limit.one(Bind.declared(kids), first_num(value(kids, body))), limits.go(rest))
     case Tree.NCons{_h, rest}:
       limits.go(rest)
     case _other:

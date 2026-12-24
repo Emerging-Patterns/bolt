@@ -1,7 +1,7 @@
 # A bolt.bend sets a limit by a def whose body is a number:
 # `def reach_max() -> U32: 30`. Each such def is one limit, read in file
 # order: its name, and the number as a U32, or 0 when the number is not one
-# (so a typo shows as findings, not as silence). A config's limit for a name
+# or the body holds none (so a typo shows as findings, not as silence). A config's limit for a name
 # is the first limit of that name, and the rule's own default when none
 # names it.
 import Base
@@ -25,13 +25,18 @@ law limit_unread_is_zero:
 # LAW: a def's limit comes before the limits of the defs after it: the
 # limits are in file order
 law limits_in_file_order:
-  for kids: Tree.Node
+  for +kids: Tree.Node
   for body: Tree.Node
   for rest: Tree.Node
   {Config.limits.go(Tree.NCons{Tree.Stmt{Tree.SDef{}, kids, body}, rest})
     == List.append(&2, Config.Limit,
-      Config.limit.one(Bind.declared(kids), Config.first_num(Tree.leaves(body))),
+      Config.limit.one(Bind.declared(kids), Config.first_num(Config.value(kids, body))),
       Config.limits.go(rest)) : List<&2, Config.Limit>}
+
+# LAW: a named def that returns no number is the limit 0
+law limit_without_number:
+  for n: String
+  {Config.limit.one(Some{n}, None{}) == [Config.Limit{n, 0}] : List<&2, Config.Limit>}
 
 # LAW: the first limit of a name is the one that holds, whatever follows it
 law limit_first_holds:
