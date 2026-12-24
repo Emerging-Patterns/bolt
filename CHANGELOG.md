@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.0](https://github.com/Emerging-Patterns/bolt/compare/v1.71.0...v1.72.0) (2026-12-24)
+
+
+### Features
+
+* **rules:** rebind (S015), a do block that binds a result only to return it ([#426](https://github.com/Emerging-Patterns/bolt/issues/426)) ([f81d3bf](https://github.com/Emerging-Patterns/bolt/commit/f81d3bfad83ea79f934164153e3433d45b6ba48c))
+
 ## [1.71.0](https://github.com/Emerging-Patterns/bolt/compare/v1.70.0...v1.71.0) (2026-12-24)
 
 
