@@ -1,5 +1,5 @@
-# src/rules/tokens: helpers the token rules share (put, escape, strings,
-# chars, arms): significant tokens, Nat literals, case patterns, and a name's
+# src/rules/tokens: helpers the token rules share (escape, strings,
+# arms): significant tokens, Nat literals, case patterns, and a name's
 # uses under a node.
 import Base
 import ../lazy/lazy.bend as Lazy

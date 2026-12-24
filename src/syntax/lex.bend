@@ -97,11 +97,10 @@ type St is Data:
   St{mode: Mode, kind: TokKind, line: U32, col: U32, sl: U32, sc: U32, buf: List<&2, Char>, toks: List<&2, Tok>}
 
 # the class of a code point, given the class any other character would get.
-# Written as comparisons rather than as `case '.':` arms: a character literal
-# in a pattern is a U32 literal inside a constructor pattern, and bend's C
-# backend pays for each one in build memory -- these eighteen cost 1.57 GB
-# as literal arms and 0.10 GB written this way on bend 2.0.16, and a fifth
-# of bolt's build (1.3 to 1.4 GB against 1.1 GB) on 2.0.40.
+# Written as comparisons rather than as `case '.':` arms because the arms
+# cost a fifth of bolt's build memory through bend 2.0.40. On 2.0.41 they
+# cost nothing that can be measured (1.104 GB against 1.096 GB, the same
+# time), so either spelling will do now.
 def classify.go(+x: U32, other: Class) -> Class:
   Bool.pick(Class, U32.is_eq(x, 46), CDot{},  # '.'
   Bool.pick(Class, U32.is_eq(x, 34), CQuote{},  # '"'

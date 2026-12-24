@@ -4,7 +4,7 @@
 # `tests` directory, and for `closed` any file but a LAWS.bend) that rule's
 # findings are the same for every source. What a rule reads from content to
 # skip a def, a line or a file (a def that is a proof, returning one or
-# written with no type, a file that defines `Map.put`, `# lanes: native`,
+# written with no type, `# lanes: native`,
 # `main` and dotted names) is that rule's behavior, not a path exemption.
 import Base
 import ../src/syntax/lex.bend as Lex
@@ -34,7 +34,7 @@ import ../src/rules/laws/closed.bend as Closed
 # Neither reads the text: two files at one path, whatever each holds, are
 # exempt alike, and an exempt file's findings from the rule that exempts it
 # are the same for both. What a rule reads from content to skip a def, a line
-# or a file (a def returning a proof, a file defining `Map.put`, `#|` lines,
+# or a file (a def returning a proof, `#|` lines,
 # `# lanes: native`, `main` and dotted names) is that rule's own behavior,
 # not a path exemption.
 

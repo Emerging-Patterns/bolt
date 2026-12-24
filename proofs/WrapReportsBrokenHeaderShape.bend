@@ -3,7 +3,6 @@ import Base
 import ../src/syntax/lex.bend as Lex
 import ../src/finding.bend as F
 import ../src/lazy/lazy.bend as Lazy
-import ../src/rules/correctness/put.bend as Put
 import ../src/syntax/outline.bend as Outline
 import ../src/rules/style/wrap.bend as Wrap
 import ../laws/WrapReportsBrokenHeaderShape.bend as Laws

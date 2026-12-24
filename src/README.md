@@ -5,7 +5,7 @@ binary (`main.bend`) that is also `bolt format` and `bolt lsp` ([lsp/](lsp/)).
 It enforces what the checker does not: comments, unused names, the
 binder-vs-def trap, leftover holes, whitespace, recursion that is strict
 where it should stop early or quadratic where it should be linear, unary
-`Nat` blowups, silent wrong answers (`Map.put`, `\033`, unreachable arms),
+`Nat` blowups, silent wrong answers (`\033`, unreachable arms),
 foreign defs missing a lane, and laws that reach every def (IO included). Install:
 `bend main.bend -o bin/bolt.bin` at the repo root (README.md there).
 
@@ -69,12 +69,12 @@ unset group has its default. The groups:
 
 | group         | rules                                                                  | default |
 |---------------|------------------------------------------------------------------------|---------|
-| `correctness` | `hole` `pick` `put` `arms` `escape` `setting`                          | error   |
+| `correctness` | `hole` `pick` `arms` `escape` `setting`                                | error   |
 | `suspicious`  | `unused` `idle` `spare` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
 | `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` (`transcong`: opt-in) | warn |
 | `laws`        | (`coverage`, `closed`: opt-in)                                         | warn    |
-| `pedantic`    | `chars` `foreign` `strict` `fuel` `index` `rewalk` `tail`              | off     |
+| `pedantic`    | `foreign` `strict` `fuel` `index` `rewalk` `tail`                      | off     |
 
 The stable codes, assigned once (do not renumber):
 
@@ -83,12 +83,12 @@ The stable codes, assigned once (do not renumber):
 | C001 | retired | U001 | `unused` | S001 | `doc` |
 | C002 | `hole` | U002 | `strict` | S002 | `space` |
 | C003 | `pick` | U003 | `eager` | S003 | `wrap` |
-| C004 | `put` | U004 | `concat` | S004 | retired |
+| C004 | retired | U004 | `concat` | S004 | retired |
 | C005 | `arms` | U005 | retired | S005 | `noqa` |
 | C006 | `escape` | U006 | `fuel` | S006 | `transcong` |
 | C007 | retired | U007 | `index` | L001 | `coverage` |
 | C008 | `strings` | U008 | retired | L002 | `closed` |
-| C009 | `chars` | U009 | retired | L003 | retired |
+| C009 | retired | U009 | retired | L003 | retired |
 | C010 | `foreign` | U010 | retired | L004 | retired |
 | C011 | `setting` | U011 | `rewalk` | L005 | retired |
 | | | U012 | retired | P001 | `tail` |
@@ -105,11 +105,9 @@ The stable codes, assigned once (do not renumber):
 Letters: `C` correctness, `U` suspicious, `S` style, `L` laws, `P` pedantic,
 for the group a rule had when its code was assigned. A code names the rule,
 not its group, so a rule that moves keeps it: `strings` (C008) is `perf`,
-what is slow but never wrong; `chars` (C009), `foreign` (C010), `strict`
-(U002), `fuel` (U006), `index` (U007) and `rewalk` (U011) are `pedantic`,
-where too few of their findings were defects, their fix was slower, or (for
-`chars`, on bend 2.0.40) what the fix saves became too little, to report by
-default.
+what is slow but never wrong; `foreign` (C010), `strict` (U002), `fuel`
+(U006), `index` (U007) and `rewalk` (U011) are `pedantic`, where too few of
+their findings were defects, or their fix was slower, to report by default.
 
 `pedantic` is advice that is noisy on idiomatic code: off until a project
 asks for it. L004 was `quantify`, the opt-in strict mode of `closed`;
@@ -130,7 +128,15 @@ on it, bend 2.0.38, the oldest bolt runs on, and 2.0.40 check it at once and
 run it right on both lanes. S004 `param`, a two-character minimum on
 parameter names, was retired when the names written under it were measured:
 the rule was met by writing the letter twice (see "Style" below), and
-`reach` (S008) took its place. None of these codes is reused. A bolt.bend that
+`reach` (S008) took its place. C004 `put`, a call of Base's internal helper
+`Map.put`, which overwrote another key's entry, was retired when Base
+dropped the def: bend 2.0.41 reports the call itself, as an unknown name.
+Bend 2.0.38 to 2.0.40 still have it and still take the call, but no public
+repo made one outside a copy of Base. C009 `chars`, a `match` with more than
+eight character-literal arms, was retired when the build memory it saved was
+gone: on bend 2.0.41 bolt builds in 1.10 GB and 40 s with its lexer's
+eighteen arms or without them, and lints as fast. None of these codes is
+reused. A bolt.bend that
 still sets one of them gets a `setting` finding (C011); delete the def.
 
 `thunk` and `transcong` are opt-in: they are in their groups, but no group
@@ -517,7 +523,8 @@ statement.
   closure is allocated on every step and the call in it is not a tail call of
   the def, so the search leaves the loop each time round (bend 2.0.34, 500
   misses over 100k cells: JS 2.40 s against 0.28 s, native 1.18 s against
-  0.76 s). Carry the test as a Bool into the next call, `go(rest, k,
+  0.76 s; bend 2.0.41, 300 over 10k: 0.109 s against 0.042 s and 0.037 s
+  against 0.006 s). Carry the test as a Bool into the next call, `go(rest, k,
   test(h))`, and match on it first: the step is then a tail call and compiles
   to a loop. `Lazy.*` stays right for guarding work that does not recurse.
   A dispatch, a call given two or more lambdas (`Lazy.either(T, c, _u =>
@@ -550,7 +557,8 @@ statement.
 
   Called as `text.go(buf, SNil{})` (bend 2.0.34, a 100k-char buffer 200
   times: native 0.35 s against 0.17 s; JS at 20k chars 4.6 s against 3.1 s,
-  and at 50k the two-pass form overflows). Anything between the four tokens,
+  and at 50k the two-pass form overflows; bend 2.0.41, 5k chars 6,000 times:
+  native 0.47 s against 0.37 s, JS 0.58 s against 0.30 s). Anything between the four tokens,
   another `(` included, is not the shape, and neither is `List.reverse.go`.
   A law file or a proof file is exempt.
 - `prefix` — `String.eq(String.take(s, 4n), "ERR ")`, either argument order:
@@ -564,7 +572,9 @@ statement.
   take copies `k` chars into a new String only to compare them;
   `String.starts_with(s, "ERR ")` (Base) walks `s` in place and gives the
   same answer for every `s`, `False` when `s` is shorter (bend 2.0.28, 1M
-  calls: native 1.14 s against 1.00 s, JS 1.68 s against 1.40 s). A take of
+  calls: native 1.14 s against 1.00 s, JS 1.68 s against 1.40 s; bend
+  2.0.41, whose JS compares strings with `===`, 5M calls: native 0.138 s
+  against 0.030 s, JS 0.47 s against 0.35 s). A take of
   another length is a different bug and is left alone, and so is a
   qualified or aliased name and a non-literal on the other side. A law file
   or a proof file is exempt.
@@ -582,7 +592,8 @@ statement.
   lane frees a list the program never walked more slowly than it walks one,
   so where the test is x's last use the walk is the cheaper way to free it
   (bend 2.0.38, a 0-1000 char String: kept 1.57x faster native and 1.31x
-  JS; dropped 0.27x native, 1.65x JS). A test whose group reads no x after
+  JS; dropped 0.27x native, 1.65x JS; bend 2.0.41, 480 chars or none, kept:
+  0.285 s against 0.001 s native, 0.35 s against 0.04 s JS). A test whose group reads no x after
   it, one that reads x only before it, and one outside any group (`v =
   Nat.is_eq(..)`) are left alone. A law file or a proof file is exempt, and
   so is a `law` and a def that is a proof (`def f(x):`, or one that returns
@@ -595,7 +606,8 @@ statement.
   whether x is empty; `String.is_empty(x)` (Base) says so and gives the
   same Bool for every x. Its case is the plainer word, not speed (bend
   2.0.40, 2M tests: the same on the native lane, and 0.136 s against
-  0.094 s on JS when the test is x's only use; no case slower). Only a
+  0.094 s on JS when the test is x's only use; no case slower, nor on
+  2.0.41). Only a
   plain name is read: where the other argument is a call
   (`String.eq(lines(""), "")`), the `""` is as often the value a test
   expects, beside rows that expect `"a"`, as a question of emptiness. A
@@ -639,10 +651,6 @@ statement.
   `U32.to_nat(0)` where the lemma says `U32.to_nat(x)`. Measured over 82
   public repos: 388 findings in 19 of them; of 30 read by hand, every one
   is the exact rewrite.
-- `put` — `Map.put`. It is Base's internal helper: at a leaf it keeps the old
-  key and replaces the value without comparing, so a new key silently
-  overwrites another entry. `Map.set` compares. A file that defines
-  `Map.put` (`def Map.put`, Base's own source) is exempt.
 - `escape` — `\0` then a digit in a literal (`"\033"`). Bend has no octal
   escape: that is NUL followed by the digits. Write `\u{1B}`.
 - `strings` (perf) — a `match` over string-literal arms totalling more than 64
@@ -650,26 +658,10 @@ statement.
   characters (bend 2.0.40, a native build: 45 chars cost 0.9 s and 0.20 GB,
   100 cost 1.3 s and 0.28 GB, 480 cost 7.8 s and 1.1 GB, 1,000 cost 13.7 s
   and 1.8 GB; the same strings compared with `String.eq` cost 0.6 to 0.7 s
-  and 0.13 GB at every size). Map the string to a sum type once. Only the
+  and 0.13 GB at every size; bend 2.0.41: 12.6 s and 1.6 GB at 1,000 against
+  1.2 s and 0.15 GB). Map the string to a sum type once. Only the
   first match column is read, and a literal with no closing quote is not
   counted.
-- `chars` (pedantic) — a `match` with more than eight character-literal arms
-  (`case '.':`). `Char` is `Chr{code: U32}`, so each arm is a U32 literal
-  inside a constructor pattern, and the C backend pays for it in build
-  memory, compounding through the defs downstream. The cost was out of all
-  proportion on bend 2.0.16 (about 90 MB an arm: eighteen cost 1.57 GB and
-  8.3 s here, 0.10 GB and 0.7 s once rewritten) and is modest on 2.0.40
-  (bolt builds in 1.3 to 1.4 GB with its lexer's eighteen arms against
-  1.1 GB without, in the same 33 to 35 s, and runs as fast; a lone match of
-  eighteen costs 12 MB), so the rule is advice for a project short of build
-  memory, off by default. It is the literals, not the arms: a match over
-  eighteen constructors costs nothing measurable. Compare `Char.to_u32(c)`
-  instead. Bind the fallback above the comparisons so `eager` does not fire
-  on it, and take `+c: Char`, since the code point and the fallback both
-  consume it. Where the arms carry linear values, leave the match alone: a
-  cascade would break linearity and do every branch's work. Only the first
-  match column is read, and only an arm whose pattern opens with a
-  character literal counts (`case Con{'x', t}:` does not).
 - `arms` — a case arm that an arm above it in the same match already
   matches, so it never runs. The checker takes it silently and the match
   answers with the arm above: put the narrow arms first, or delete the one

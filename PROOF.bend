@@ -81,7 +81,6 @@ import ./proofs/UniqKeepsFirstOccurrences.bend as PUniqKeepsFirstOccurrences
 import ./proofs/UnansweredAreOpenQuestions.bend as PUnansweredAreOpenQuestions
 import ./proofs/ArmsReportCoveredNatArms.bend as PArmsReportCoveredNatArms
 import ./proofs/ArmsReportCoveredArms.bend as PArmsReportCoveredArms
-import ./proofs/CharsReportManyCharArms.bend as PCharsReportManyCharArms
 import ./proofs/ClosedReportsBinderlessLaws.bend as PClosedReportsBinderlessLaws
 import ./proofs/CodeRulesIgnoreCommentsAndStrings.bend as PCodeRulesIgnoreCommentsAndStrings
 import ./proofs/ConcatEither.bend as PConcatEither
@@ -107,7 +106,6 @@ import ./proofs/LawNamesEveryItem.bend as PLawNamesEveryItem
 import ./proofs/ReachReportsFarShortNames.bend as PReachReportsFarShortNames
 import ./proofs/PickReportsSelfCalls.bend as PPickReportsSelfCalls
 import ./proofs/PickReportsBoundSearches.bend as PPickReportsBoundSearches
-import ./proofs/PutReportsMapPutCalls.bend as PPutReportsMapPutCalls
 import ./proofs/RewalkReportsRepeatedWalks.bend as PRewalkReportsRepeatedWalks
 import ./proofs/RoleClosed.bend as PRoleClosed
 import ./proofs/RoleClosedExempt.bend as PRoleClosedExempt

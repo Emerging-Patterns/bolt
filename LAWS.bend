@@ -96,7 +96,6 @@ import ./laws/UniqKeepsFirstOccurrences.bend as UniqKeepsFirstOccurrences
 import ./laws/UnansweredAreOpenQuestions.bend as UnansweredAreOpenQuestions
 import ./laws/ArmsReportCoveredNatArms.bend as ArmsReportCoveredNatArms
 import ./laws/ArmsReportCoveredArms.bend as ArmsReportCoveredArms
-import ./laws/CharsReportManyCharArms.bend as CharsReportManyCharArms
 import ./laws/ClosedReportsBinderlessLaws.bend as ClosedReportsBinderlessLaws
 import ./laws/CodeRulesIgnoreCommentsAndStrings.bend as CodeRulesIgnoreCommentsAndStrings
 import ./laws/ConcatEither.bend as ConcatEither
@@ -122,7 +121,6 @@ import ./laws/LawNamesEveryItem.bend as LawNamesEveryItem
 import ./laws/ReachReportsFarShortNames.bend as ReachReportsFarShortNames
 import ./laws/PickReportsSelfCalls.bend as PickReportsSelfCalls
 import ./laws/PickReportsBoundSearches.bend as PickReportsBoundSearches
-import ./laws/PutReportsMapPutCalls.bend as PutReportsMapPutCalls
 import ./laws/RewalkReportsRepeatedWalks.bend as RewalkReportsRepeatedWalks
 import ./laws/RoleClosed.bend as RoleClosed
 import ./laws/RoleClosedExempt.bend as RoleClosedExempt

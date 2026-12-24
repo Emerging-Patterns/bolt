@@ -1,5 +1,5 @@
-# For every rule whose pattern is code (all but `escape`, `strings`, `chars`,
-# `space`, `foreign`, `noqa`, `rewalk`, and `prefix` and `blank`, which read
+# For every rule whose pattern is code (all but `escape`, `strings`, `space`,
+# `foreign`, `noqa`, `rewalk`, and `prefix` and `blank`, which read
 # a string literal's length and whether it is `""`: laws/InertPrefix.bend
 # and laws/InertBlank.bend say what they ignore),
 # changing the contents of a comment or string literal does not change the
@@ -10,7 +10,6 @@
 import Base
 import ../src/syntax/lex.bend as Lex
 import ../src/finding.bend as F
-import ../src/rules/correctness/put.bend as Put
 import ../src/rules/correctness/hole.bend as Hole
 import ../src/rules/style/reach.bend as Reach
 import ../src/syntax/bind.bend as Bind
@@ -49,27 +48,6 @@ law inert_hole:
   for e: {D1.inert.toks(toks) == D1.inert.toks(toks2) : List<&2, Lex.Tok>}
   {Hole.check(Src.Src{path, text, toks, tree, bound, items})
     == Hole.check(Src.Src{path, text2, toks2, tree2, bound2, items2}) : List<&2, F.Finding>}
-
-# LAW: put reads what no comment or string says: two sources as the lexer
-# makes them whose tokens read the same with comments and strings cut have
-# the same findings
-law inert_put:
-  for +path: String
-  for text: String
-  for toks: List<&2, Lex.Tok>
-  for tree: Tree.Node
-  for bound: Bind.Bound
-  for items: List<&2, Outline.Item>
-  for text2: String
-  for toks2: List<&2, Lex.Tok>
-  for tree2: Tree.Node
-  for bound2: Bind.Bound
-  for items2: List<&2, Outline.Item>
-  for ok: {D1.inert.oks(toks) == True{} : Bool}
-  for ok2: {D1.inert.oks(toks2) == True{} : Bool}
-  for e: {D1.inert.toks(toks) == D1.inert.toks(toks2) : List<&2, Lex.Tok>}
-  {Put.check(Src.Src{path, text, toks, tree, bound, items})
-    == Put.check(Src.Src{path, text2, toks2, tree2, bound2, items2}) : List<&2, F.Finding>}
 
 # LAW: tail reads what no string says: two sources as the lexer makes them
 # whose trees read the same with strings cut have the same findings (a

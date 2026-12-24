@@ -75,11 +75,7 @@ def Laws.run_slug_coded(n):
       {==}
     case 34n:
       {==}
-    case 35n:
-      {==}
-    case 36n:
-      {==}
-    case 37n+_:
+    case 35n+_:
       {==}
 
 def Laws.code_slug_run(n):
@@ -154,11 +150,7 @@ def Laws.code_slug_run(n):
       {==}
     case 34n:
       {==}
-    case 35n:
-      {==}
-    case 36n:
-      {==}
-    case 37n+_:
+    case 35n+_:
       {==}
 
 def Laws.project_rule_not_run(n):

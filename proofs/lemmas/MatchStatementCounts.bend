@@ -9,7 +9,7 @@ import ../../src/rules/correctness/pick.bend as Pick
 import ../../laws/defs/MatchArmRules.bend as D1
 import ./Pick.bend as M1
 
-# The match rules, chars and strings: a statement's walk joins three lists,
+# The match rule strings: a statement's walk joins three lists,
 # its own finding, its body's and the rest's, so the count is their sum.
 
 # appending nothing keeps the length
