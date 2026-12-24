@@ -510,10 +510,13 @@ def plan.typed(rest: Tree.Node, upper: Bool) -> Bool:
     case _other:
       False{}
 
-# does the chain start with a name and an `@`: the `h@` of a named rewrite,
+# does the chain start with a name, of either case, and an `@`: the `h@` of a named rewrite,
 # `%h@e : P`, where h names the equation inside P and e proves it?
 def plan.rewrites(rest: Tree.Node) -> Bool:
   match rest:
+    case Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TUpper{}, _t, _l, _c}},
+      Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TAll{}, _at, _al, _ac}}, _r}}:
+      True{}
     case Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TName{}, _t, _l, _c}},
       Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TAll{}, _at, _al, _ac}}, _r}}:
       True{}
@@ -1164,6 +1167,8 @@ def scopes.rewrites(rw: Bool, k: Lex.TokKind, +t: String, +rest: Tree.Node) -> B
     case Lex.TOp{}:
       Bool.and(String.eq(t, "%"), plan.rewrites(rest))
     case Lex.TName{}:
+      rw
+    case Lex.TUpper{}:
       rw
     case _other:
       False{}
