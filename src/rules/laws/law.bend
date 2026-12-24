@@ -32,6 +32,7 @@ import ../../finding.bend as F
 import ../../syntax/outline.bend as Outline
 import ../digest.bend as Digest
 import ../imports.bend as Imports
+import ../../syntax/bind.bend as Bind
 
 # what the laws name
 # ------------------
@@ -151,6 +152,44 @@ def check.go(ds: List<&2, Digest.Digest>, +cl: List<&2, String>) -> List<&2, F.F
       Lazy.stop(List<&2, F.Finding>, exempt, more,
         _u => List.append(&2, F.Finding, gaps(tops, cl, norm, path), more))
 
+# `any_item`, the names reached asked of their index
+def any_item.ix(ns: List<&2, String>, +cx: Bind.Index, +p: String) -> Bool:
+  match ns:
+    case Nil{}:
+      False{}
+    case Con{name, rest}:
+      Lazy.or_else(Bind.indexed(cx, key(p, name)), _u => any_item.ix(rest, cx, p))
+
+# `gaps`, the names reached asked of their index: every def and type of the
+# package asks, and scanning what the laws reach for each was the package's
+# defs times all of that
+def gaps.ix(ts: List<&2, Digest.Top>, +cx: Bind.Index, +p: String, +path: String) -> List<&2, F.Finding>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{Digest.Top{Outline.IDef{}, +name, +line, _cs, _calls}, rest}:
+      +more = gaps.ix(rest, cx, p, path)
+      Bool.pick(List<&2, F.Finding>,
+        Lazy.or_else(String.contains(name, "."), _u => Bind.indexed(cx, key(p, name))), more,
+        F.Finding{path, line, 0, 0, "coverage", "No quantified law reaches def " ++ name ++ "."} <> more)
+    case Con{Digest.Top{Outline.IType{}, +name, +line, cs, _calls}, rest}:
+      +more = gaps.ix(rest, cx, p, path)
+      Bool.pick(List<&2, F.Finding>, Lazy.or_else(Bind.indexed(cx, key(p, name)), _u => any_item.ix(cs, cx, p)), more,
+        F.Finding{path, line, 0, 0, "coverage", "No quantified law reaches type " ++ name ++ " or any of its constructors."}
+          <> more)
+    case Con{_other, rest}:
+      gaps.ix(rest, cx, p, path)
+
+# `check.go`, the names reached asked of their index
+def check.ix(ds: List<&2, Digest.Digest>, +cx: Bind.Index) -> List<&2, F.Finding>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{Digest.Digest{path, +norm, _dir, _is_laws, _is_law_file, exempt, tops, _says, _deps, _laws, _links}, rest}:
+      +more = check.ix(rest, cx)
+      Lazy.stop(List<&2, F.Finding>, exempt, more,
+        _u => List.append(&2, F.Finding, gaps.ix(tops, cx, norm, path), more))
+
 # what the laws reach: the walk from the empty key over the graph, built once
 def reached(+es: List<&2, Imports.Edge>) -> List<&2, String>:
   Imports.closure.go(es, Imports.paths(es), List.length(&2, Imports.Edge, es), "")
@@ -162,7 +201,7 @@ def check.first(+ds: List<&2, Digest.Digest>, dirs: List<&2, String>) -> List<&2
     case Nil{}:
       Nil{}
     case Con{d, rest}:
-      check.go(ds, reached(graph(ds)))
+      check.ix(ds, Bind.index(reached(graph(ds))))
 
 # the rule, over every file the linter read
 def check(+ds: List<&2, Digest.Digest>) -> List<&2, F.Finding>:

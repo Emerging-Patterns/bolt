@@ -4,7 +4,9 @@ import ../src/lazy/lazy.bend as Lazy
 import ../src/finding.bend as F
 import ../src/rules/digest.bend as Digest
 import ../src/rules/laws/law.bend as Law
+import ../src/syntax/bind.bend as Bind
 import ../laws/ScopeLawsGovernPackage.bend as Laws
+import ./lemmas/ProjectRuleIndex.bend as M1
 
 # Under law (laws/ScopeLawsGovernPackage.bend). The coverage rule turns on at the first LAWS.bend
 # directory it finds and then walks every file; the laws say which files it
@@ -63,7 +65,9 @@ law scope3.first.step:
 def scope3.first.step(is_laws, ds, _dir, _dirs, _on, ih):
   match is_laws:
     case True{}:
-      scope3.go(ds, Law.reached(Law.graph(ds)))
+      +cl = Law.reached(Law.graph(ds))
+      Equal.trans(List<&2, F.Finding>, Law.check.ix(ds, Bind.index(cl)), Law.check.go(ds, cl), Laws.under_law(ds, cl),
+        M1.pr.coverage(ds, cl), scope3.go(ds, cl))
     case False{}:
       ih
 

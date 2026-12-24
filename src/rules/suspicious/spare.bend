@@ -35,6 +35,7 @@ import ../../lazy/lazy.bend as Lazy
 import ../digest.bend as Digest
 import ../imports.bend as Imports
 import ../links.bend as Links
+import ../../syntax/bind.bend as Bind
 
 # a path before the others when its file loads
 def loaders.put(loads: Bool, norm: String, more: List<&2, String>) -> List<&2, String>:
@@ -123,6 +124,55 @@ def check.go(ds: List<&2, Digest.Digest>, +all: List<&2, Digest.Digest>, +ls: Li
       +more = check.go(rest, all, ls)
       Lazy.stop(List<&2, F.Finding>, is_law_file, more, _u => file(spare, path, all, ls, more))
 
+# The run's indexes. `idle` asks of each import whether its target was read,
+# what the target reaches, and whether any of that loads. Each question is
+# over every file, and building the walk's indexes for each import was a
+# third of a run over 957 files. So they are built once: the graph's edges,
+# the files read, how many there are, and the files that load. The defs
+# below answer as the ones above (proofs/lemmas/ProjectRuleIndex.bend).
+type Scope is Data:
+  Scope{edges: Imports.EIx, read: Bind.Index, files: Nat, loaders: Bind.Index}
+
+# the indexes of a run's files and of those that load
+def scope(+all: List<&2, Digest.Digest>, ls: List<&2, String>) -> Scope:
+  +es = Digest.edges(all)
+  Scope{Imports.edges.ix.of(es), Bind.index(Imports.paths(es)), List.length(&2, Digest.Digest, all), Bind.index(ls)}
+
+# `any`, the loaders asked of their index
+def any.ix(ps: List<&2, String>, +lx: Bind.Index) -> Bool:
+  match ps:
+    case Nil{}:
+      False{}
+    case Con{+p, rest}:
+      Lazy.or_else(Bind.indexed(lx, p), _u => any.ix(rest, lx))
+
+# `idle`, through the run's indexes
+def idle.ix(sc: Scope, +target: String) -> Bool:
+  match sc:
+    case Scope{ex, +rx, files, lx}:
+      Lazy.and_then(Bind.indexed(rx, target),
+        _u => Bool.not(any.ix(List.reverse(&2, String,
+          Imports.walk.ix(files, [target], [target], Bind.index([target]), ex, rx)), lx)))
+
+# `file`, through the run's indexes
+def file.ix(ss: List<&2, Links.Spare>, +path: String, +sc: Scope, more: List<&2, F.Finding>) -> List<&2, F.Finding>:
+  match ss:
+    case Nil{}:
+      more
+    case Con{Links.Spare{alias, target, line}, rest}:
+      found(idle.ix(sc, target), alias, line, path, file.ix(rest, path, sc, more))
+
+# `check.go`, through the run's indexes
+def check.ix(ds: List<&2, Digest.Digest>, +sc: Scope) -> List<&2, F.Finding>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{
+      Digest.Digest{path, _norm, _dir, _is_laws, is_law_file, _exempt, _tops, _says, _deps, _laws,
+        Links.Links{_loads, spare}}, rest}:
+      +more = check.ix(rest, sc)
+      Lazy.stop(List<&2, F.Finding>, is_law_file, more, _u => file.ix(spare, path, sc, more))
+
 # the rule
 def check(+ds: List<&2, Digest.Digest>) -> List<&2, F.Finding>:
-  check.go(ds, ds, loaders(ds))
+  check.ix(ds, scope(ds, loaders(ds)))

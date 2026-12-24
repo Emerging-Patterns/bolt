@@ -17,6 +17,7 @@ import ../laws/defs/Unsafe.bend as D1
 import ./lemmas/ImportClosure.bend as M1
 import ./lemmas/RoleProofPicked.bend as M2
 import ./lemmas/PublishComparisons.bend as M3
+import ./lemmas/ProjectRuleIndex.bend as M4
 
 # spare (laws/SpareReportsUnnamedImports.bend). The count goes import by import and file by
 # file. That a loader's import is kept comes from the closure holding its
@@ -140,8 +141,8 @@ def Laws.spare_counts(ds, all, ls):
         spare.file(spare, path, all, ls, Spare.check.go(rest, all, ls), Laws.spare_count(rest, all, ls),
           Laws.spare_counts(rest, all, ls)), Laws.spare_counts(rest, all, ls))
 
-def Laws.spare_reads_whole_run(_ds):
-  {==}
+def Laws.spare_reads_whole_run(ds):
+  M4.pr.spare(ds, ds, Spare.loaders(ds))
 
 def Laws.spare_cites_import(_alias, _line, _path):
   {==}

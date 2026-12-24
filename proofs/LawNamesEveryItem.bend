@@ -21,6 +21,7 @@ import ./lemmas/ImportClosure.bend as M1
 import ./lemmas/CarriedSearch.bend as CS
 import ./lemmas/BoolEmptiness.bend as MB
 import ./lemmas/BinderIndexIsContains.bend as M2
+import ./lemmas/ProjectRuleIndex.bend as M3
 
 # coverage (laws/LawNamesEveryItem.bend)
 
@@ -402,7 +403,7 @@ def reach.first(fs, ds):
     case Con{Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links}, +rest}:
       match is_laws:
         case True{}:
-          {==}
+          M3.pr.coverage(fs, Coverage.reached(Coverage.graph(fs)))
         case False{}:
           reach.first(fs, rest)
 
