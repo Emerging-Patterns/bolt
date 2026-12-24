@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.75.0](https://github.com/Emerging-Patterns/bolt/compare/v1.74.0...v1.75.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **lsp:** refuse a rename that breaks or changes the code ([#435](https://github.com/Emerging-Patterns/bolt/issues/435)) ([1a745ad](https://github.com/Emerging-Patterns/bolt/commit/1a745add3345a5183c8b19265974155534138896))
+
 ## [1.74.0](https://github.com/Emerging-Patterns/bolt/compare/v1.73.0...v1.74.0) (2026-12-24)
 
 
