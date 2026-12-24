@@ -177,7 +177,8 @@ def binds.group_stays(mode: Bind.Mode) -> Bool:
       False{}
 
 # the mode the rest of a chain is read in after a leaf. After a statement's
-# keyword comes its name. In a telescope an operator steps over the name it
+# keyword comes its name, and after the name an operator (the `?` of
+# `def f?(..)`) leaves the signature still to come. In a telescope an operator steps over the name it
 # marks, a `:` starts the type, and in the type a `,` returns to the
 # telescope and an `@` steps over the `x:` it binds. In a pattern a
 # capitalized or dotted name with a group after it is a constructor, whose
@@ -188,6 +189,8 @@ def binds.next(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bind.Mode:
   match mode k:
     case Bind.MHead{} Lex.TKey{}:
       Bind.MName{}
+    case Bind.MSig{} Lex.TOp{}:
+      Bind.MSig{}
     case Bind.MTele{+kind} Lex.TOp{}:
       Bool.pick(Bind.Mode, Bind.plan.named(rest), Bind.MSkip{Bind.MTele{kind}}, Bind.MTele{kind})
     case Bind.MTele{kind} Lex.TColon{}:

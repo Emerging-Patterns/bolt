@@ -1,6 +1,8 @@
-# How the tree is built from tokens, where a rule depends on it. A `<` or
-# `<&` glued to the name before it opens type arguments, and nowhere else
-# (so `a < b` is a comparison). A statement binds when a `=` or a `<-` stands
+# How the tree is built from tokens, where a rule depends on it. A `<`, `<&`
+# or `<+` glued to the name before it opens type arguments, and nowhere else
+# (so `a < b` is a comparison). A `<-` opens type parameters when it is glued
+# to the name of a `type` statement (`type B<-A: Data>`), and binds anywhere
+# else (`x : Nat<-m`). A statement binds when a `=` or a `<-` stands
 # among its own tokens, not inside a group. A statement's kind is its
 # keyword's: `def`, `type`, `law`, `import`, `case`, and `for` or `exs`
 # (a law's binder lines); any other is a term. After an `@`, a name and a `:`
@@ -20,15 +22,39 @@ def trees.keyword_kind(+t: String) -> Tree.StmtKind:
           Bool.pick(Tree.StmtKind, String.eq(t, "case"), Tree.SCase{},
             Bool.pick(Tree.StmtKind, Bool.or(String.eq(t, "for"), String.eq(t, "exs")), Tree.SFor{}, Tree.STerm{}))))))
 
-# LAW: an operator opens type arguments exactly when it is `<` or `<&` glued
-# to what is before it
+# LAW: an operator opens type arguments exactly when it is `<`, `<&` or `<+`
+# glued to what is before it
 law angle_opens_when_glued:
   for k: Lex.TokKind
   for +t: String
   for glued: Bool
   {Tree.opens_angle(k, t, glued)
-    == Bool.and(D1.kinds.among(k, [Lex.TOp{}]), Bool.and(glued, Bool.or(String.eq(t, "<"), String.eq(t, "<&"))))
+    == Bool.and(D1.kinds.among(k, [Lex.TOp{}]), Bool.and(glued,
+      Bool.or(String.eq(t, "<"), Bool.or(String.eq(t, "<&"), String.eq(t, "<+")))))
     : Bool}
+
+# LAW: a `<-` glued to the one name after a statement's keyword opens
+# parameters exactly when that keyword is `type`
+law params_open_after_type_name:
+  for indent: U32
+  for name: Lex.Tok
+  for word: String
+  for line: U32
+  for col: U32
+  for body: Tree.Node
+  for rest: List<&2, Tree.Frame>
+  {Tree.opens_params(Lex.TBind{}, True{},
+    Tree.FStmt{indent, Tree.NCons{Tree.Leaf{name},
+      Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TKey{}, word, line, col}}, Tree.NNil{}}}, body} <> rest)
+    == String.eq(word, "type") : Bool}
+
+# LAW: no other token opens them, and none that has a space before it does
+law params_open_by_glued_arrow:
+  for k: Lex.TokKind
+  for glued: Bool
+  for stack: List<&2, Tree.Frame>
+  for e: {Bool.and(glued, D1.kinds.among(k, [Lex.TBind{}])) == False{} : Bool}
+  {Tree.opens_params(k, glued, stack) == False{} : Bool}
 
 # LAW: a statement binds when its first node is a `=` or a `<-`, or when the
 # rest of its own tokens bind

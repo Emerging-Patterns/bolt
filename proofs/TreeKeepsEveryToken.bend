@@ -518,7 +518,8 @@ law push:
     : Maybe<&2, List<&2, Lex.Tok>>}
 
 def push(s, k, t, l, c, g):
-  push.at(Tree.closes_with(k, t), Bool.or(Lex.is_open(k), Tree.opens_angle(k, t, g)), s, k, t, l, c)
+  push.at(Tree.closes_with(k, t),
+    Bool.or(Lex.is_open(k), Bool.or(Tree.opens_angle(k, t, g), Tree.opens_params(k, g, s))), s, k, t, l, c)
 
 # the tree's test for a run of `>` is the law's
 law only_gt:

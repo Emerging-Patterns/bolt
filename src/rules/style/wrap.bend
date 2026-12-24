@@ -183,9 +183,9 @@ def check.gt_count(cs: List<&2, Char>) -> Nat:
 def check.ticks_of(+tx: String) -> Nat:
   Lazy.stop(Nat, Bool.not(check.all_gt(tx)), 0n, _u => check.gt_count(String.to_list(tx)))
 
-# `<` or `<&` glued to a name opens type arguments
+# `<`, `<&` or `<+` glued to a name opens type arguments
 def check.opens_angle(glued: Bool, +tx: String) -> Bool:
-  Bool.and(glued, Bool.or(String.eq(tx, "<"), String.eq(tx, "<&")))
+  Bool.and(glued, Bool.or(String.eq(tx, "<"), Bool.or(String.eq(tx, "<&"), String.eq(tx, "<+"))))
 
 # an angle close, discarded when an angle open already won
 def check.drop_close(_closed: Act) -> Act:

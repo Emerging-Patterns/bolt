@@ -4,7 +4,8 @@
 #   - a bracket that never closes is closed by the next line at column 0
 #     (so damage stays inside one item), or by the end of the file;
 #   - a close bracket that matches nothing on the stack is a stray leaf;
-#   - `<` opens type arguments only when glued to a name (`List<`, `Maybe<&`);
+#   - `<` opens type arguments only when glued to a name (`List<`, `Maybe<&`,
+#     `R<+`, and the `<-` of `type B<-A: Data>`);
 #     a `>`-only operator closes as many angle groups as it has `>`s, each
 #     only while an angle group is the innermost open one: in
 #     `List<f(a > b)>` the first `>` is an operator inside `(..)`.
@@ -136,7 +137,7 @@ type Frame is Data:
 type B is Data:
   B{fresh: Bool, stack: List<&2, Frame>}
 
-# the bracket that closes an opener (`>` for `<` and `<&`)
+# the bracket that closes an opener (`>` for `<` and its kin)
 def closer(+o: String) -> String:
   Bool.pick(String, String.eq(o, "("), ")",
     Bool.pick(String, String.eq(o, "["), "]",
@@ -160,12 +161,30 @@ def closes_with(k: Lex.TokKind, +t: String) -> Bool:
     case other:
       False{}
 
-# `<` or `<&` right after a name opens type arguments
+# `<`, `<&` or `<+` right after a name opens type arguments
 def opens_angle(k: Lex.TokKind, +t: String, glued: Bool) -> Bool:
   match k:
     case Lex.TOp{}:
-      Bool.and(glued, Bool.or(String.eq(t, "<"), String.eq(t, "<&")))
+      Bool.and(glued, Bool.or(String.eq(t, "<"), Bool.or(String.eq(t, "<&"), String.eq(t, "<+"))))
     case other:
+      False{}
+
+# is a `type` statement open that so far holds its keyword and one name?
+def heads_type(stack: List<&2, Frame>) -> Bool:
+  match stack:
+    case Con{FStmt{_i, NCons{Leaf{_n}, NCons{Leaf{Lex.Tok{Lex.TKey{}, t, _l, _c}}, NNil{}}}, _body}, _rest}:
+      String.eq(t, "type")
+    case _other:
+      False{}
+
+# a `<-` right after the name of a `type` statement opens its parameters, the
+# first of them erased (`type B<-A: Data>`). Anywhere else it binds, glued or
+# not: `x : Nat<-m` is a bind
+def opens_params(k: Lex.TokKind, glued: Bool, stack: List<&2, Frame>) -> Bool:
+  match k:
+    case Lex.TBind{}:
+      Bool.and(glued, heads_type(stack))
+    case _other:
       False{}
 
 # a finished node lands in the frame below
@@ -410,10 +429,12 @@ def fresh(+stack: List<&2, Frame>, +tok: Lex.Tok) -> List<&2, Frame>:
   open_stmt(Lazy.stop(List<&2, Frame>, Bool.not(cuts), stack, _u => close_all(stack)), c)
 
 # an open bracket or a leaf into the innermost frame
-def push(+stack: List<&2, Frame>, +tok: Lex.Tok, glued: Bool) -> List<&2, Frame>:
+def push(+stack: List<&2, Frame>, +tok: Lex.Tok, +glued: Bool) -> List<&2, Frame>:
   Lex.Tok{+k, +t, l, c} = tok
   Lazy.stop(List<&2, Frame>, Bool.not(closes_with(k, t)),
-    Bool.pick(List<&2, Frame>, Bool.or(Lex.is_open(k), opens_angle(k, t, glued)), FGroup{tok, NNil{}} <> stack,
+    Bool.pick(List<&2, Frame>,
+      Bool.or(Lex.is_open(k), Bool.or(opens_angle(k, t, glued), opens_params(k, glued, stack))),
+      FGroup{tok, NNil{}} <> stack,
       put(stack, Leaf{tok})),
     _u => close_any(stack, tok))
 
