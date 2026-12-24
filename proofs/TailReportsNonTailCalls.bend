@@ -296,11 +296,30 @@ def tail.stmt(_kind, kids, body, rest, name, path, _skip, ih1, ih2, ih3):
       M2.esc.add(List.length(&2, F.Finding, b), Laws.tail.count(body, name, False{}),
         List.length(&2, F.Finding, r), Laws.tail.count(rest, name, False{}), ih2, ih3)))
 
+# a token onto a rest the law holds for, whichever the rest is: an arm's body
+# or not
+law tail.step:
+  for +k: Lex.TokKind
+  for +rest: Tree.Node
+  for +name: String
+  for +path: String
+  for ih: {List.length(&2, F.Finding, Tail.walk(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
+    == Laws.tail.count(rest, name, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))) : Nat}
+  {List.length(&2, F.Finding, Tail.walk(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
+    == Laws.tail.count(rest, name, Bool.and(Calls.kind.colon(k), Laws.tail.whole(rest, name))) : Nat}
+
+def tail.step(k, rest, name, path, ih):
+  +skip = Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))
+  Equal.trans(Nat, List.length(&2, F.Finding, Tail.walk(rest, name, path, skip)), Laws.tail.count(rest, name, skip),
+    Laws.tail.count(rest, name, Bool.and(Calls.kind.colon(k), Laws.tail.whole(rest, name))), ih,
+    Equal.cong(Bool, Nat, z => Laws.tail.count(rest, name, Bool.and(Calls.kind.colon(k), z)), Tail.bare(rest, name),
+      Laws.tail.whole(rest, name), tail.bare(rest, name)))
+
 def Laws.tail_walk_counts(n, name, path, skip):
   match n:
     case Tree.NCons{h, +rest}:
       match h:
-        case Tree.Leaf{Lex.Tok{k, t, l, c}}:
+        case Tree.Leaf{Lex.Tok{+k, t, l, c}}:
           match rest:
             case Tree.NCons{h2, +r2}:
               match h2:
@@ -308,21 +327,29 @@ def Laws.tail_walk_counts(n, name, path, skip):
                   tail.call(k, t, l, c, k2, o, l2, c2, kids, cl, r2, name, path, skip,
                     Laws.tail_walk_counts(kids, name, path, False{}), Laws.tail_walk_counts(r2, name, path, False{}))
                 case Tree.Leaf{x}:
-                  Laws.tail_walk_counts(rest, name, path, False{})
+                  tail.step(k, rest, name, path,
+                    Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
                 case Tree.Stmt{a, b, d}:
-                  Laws.tail_walk_counts(rest, name, path, False{})
+                  tail.step(k, rest, name, path,
+                    Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
                 case Tree.NNil{}:
-                  Laws.tail_walk_counts(rest, name, path, False{})
+                  tail.step(k, rest, name, path,
+                    Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
                 case Tree.NCons{a, b}:
-                  Laws.tail_walk_counts(rest, name, path, False{})
+                  tail.step(k, rest, name, path,
+                    Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
             case Tree.Leaf{x}:
-              Laws.tail_walk_counts(rest, name, path, False{})
+              tail.step(k, rest, name, path,
+                Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
             case Tree.Group{a, b, d}:
-              Laws.tail_walk_counts(rest, name, path, False{})
+              tail.step(k, rest, name, path,
+                Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
             case Tree.Stmt{a, b, d}:
-              Laws.tail_walk_counts(rest, name, path, False{})
+              tail.step(k, rest, name, path,
+                Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
             case Tree.NNil{}:
-              Laws.tail_walk_counts(rest, name, path, False{})
+              tail.step(k, rest, name, path,
+                Laws.tail_walk_counts(rest, name, path, Bool.and(Calls.kind.colon(k), Tail.bare(rest, name))))
         case Tree.Group{open, +kids, close}:
           tail.grp(open, kids, close, rest, name, path, skip,
             Laws.tail_walk_counts(kids, name, path, False{}), Laws.tail_walk_counts(rest, name, path, False{}))

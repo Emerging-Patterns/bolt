@@ -13,7 +13,8 @@ import ../src/rules/calls.bend as Calls
 
 # tail (laws/TailReportsNonTailCalls.bend). Over a def's statements the rule reports each call
 # `name(..)` of the def itself, except inside a `Bool.pick(..)` and except
-# when the call is a statement's whole chain (a tail call); over the file it
+# when the call is a statement's whole chain, or all that follows a `:` in it
+# (`case h <> t: go(t)`), a tail call; over the file it
 # does that for each def whose first live parameter is a List or a String
 # (Calls.seq) and that is not exempt (a law file, or a def returning a
 # proof), the call shrinking that parameter or not.
@@ -26,9 +27,14 @@ def tail.whole(kids: Tree.Node, +name: String) -> Bool:
     case other:
       False{}
 
+# a token is a `:`, and what follows it is exactly a call of the name: the
+# body of an arm written on one line
+def tail.arm(+h: Tree.Node, +rest: Tree.Node, +name: String) -> Bool:
+  Bool.and(Calls.kind.leaf(~Calls.kind.colon, h), tail.whole(rest, name))
+
 # how many self-calls of the name sit under the node: outside any
 # `Bool.pick(..)`, and not counting the chain's head call when whole says the
-# chain is a statement's whole chain
+# chain is a statement's whole chain or an arm's body
 def tail.count(nn: Tree.Node, +name: String, whole: Bool) -> Nat:
   match nn:
     case Tree.NCons{Tree.Leaf{Lex.Tok{k, +t, l, c}}, Tree.NCons{Tree.Group{Lex.Tok{_k, +o, _l, _c}, kids, _e}, rest}}:
@@ -41,8 +47,8 @@ def tail.count(nn: Tree.Node, +name: String, whole: Bool) -> Nat:
     case Tree.NCons{Tree.Stmt{kind, +kids, body}, rest}:
       Nat.add(tail.count(kids, name, tail.whole(kids, name)),
         Nat.add(tail.count(body, name, False{}), tail.count(rest, name, False{})))
-    case Tree.NCons{h, rest}:
-      tail.count(rest, name, False{})
+    case Tree.NCons{+h, +rest}:
+      tail.count(rest, name, tail.arm(h, rest, name))
     case other:
       0n
 
@@ -57,8 +63,8 @@ def tail.total(ds: List<&2, Calls.Def>, +path: String) -> Nat:
         tail.count(body, name, False{}), 0n), tail.total(rest, path))
 
 # LAW: over a def's statements, tail reports one finding for each self-call
-# outside any `Bool.pick(..)` that is not a statement's whole chain, and
-# none for anything else
+# outside any `Bool.pick(..)` that is not a statement's whole chain, nor all
+# that follows a `:` in one, and none for anything else
 law tail_walk_counts:
   for n: Tree.Node
   for +name: String

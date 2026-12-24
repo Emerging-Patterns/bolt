@@ -790,7 +790,8 @@ statement.
   overflows its stack (a 48 KB header crashed a server; ~4,900 entries and
   ~64K elements elsewhere). Carry an accumulator. The test is on that
   parameter's type alone, never on whether the self-call shrinks it.
-  Everything inside a `Bool.pick(..)` is skipped.
+  Everything inside a `Bool.pick(..)` is skipped, and an arm on one line
+  (`case h <> t: go(t)`) is a tail call as it is on two.
 - `closed` (opt-in) — a law in a law file with no `for`/`exs` binder. A closed law,
   an equality (`{lhs == rhs : T}`, including `IO(T)`) or not, holds for the
   one input it names: a unit test the checker runs, not a guarantee.
