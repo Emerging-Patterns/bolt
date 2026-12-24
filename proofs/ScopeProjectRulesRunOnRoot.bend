@@ -23,7 +23,7 @@ def pk.go_none(us):
 # with no root but `.`, the package `.` holds every file
 law pk.none:
   for ds: List<&2, Digest.Digest>
-  {Rules.members(ds, [], "") == ds : List<&2, Digest.Digest>}
+  {Rules.members(Rules.owned(ds, []), "") == ds : List<&2, Digest.Digest>}
 
 def pk.none(ds):
   match ds:
@@ -34,15 +34,15 @@ def pk.none(ds):
       o = Equal.sym(String, Rules.owner.go(Rules.ups(dir), []), "", pk.go_none(Rules.ups(dir)))
       %o : {Bool.pick(List<&2, Digest.Digest>, String.eq(_, ""),
           Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links}
-            <> Rules.members(tl, [], ""), Rules.members(tl, [], ""))
+            <> Rules.members(Rules.owned(tl, []), ""), Rules.members(Rules.owned(tl, []), ""))
         == Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links} <> tl
         : List<&2, Digest.Digest>}
       Equal.cong(List<&2, Digest.Digest>, List<&2, Digest.Digest>,
         xs => Digest.Digest{path, norm, dir, is_laws, is_law_file, exempt, tops, says, deps, laws, links} <> xs,
-        Rules.members(tl, [], ""), tl, pk.none(tl))
+        Rules.members(Rules.owned(tl, []), ""), tl, pk.none(tl))
 
 def Laws.one_package(s, ss):
   +ds = Digest.all.role(Role.marks(s <> ss), s <> ss)
   Equal.cong(List<&2, Digest.Digest>, List<&2, F.Finding>,
     m => List.append(&2, F.Finding, List.concat(&2, F.Finding, [Law.check(m), []]), Spare.check(ds)),
-    Rules.members(ds, [], ""), ds, pk.none(ds))
+    Rules.members(Rules.owned(ds, []), ""), ds, pk.none(ds))

@@ -132,7 +132,8 @@ def work.name(k: Lex.TokKind) -> Bool:
 # returns to at the next comma of a chain that is not a pick's, so a `=>`
 # clears hot for the lambda's own body and not for the arguments after it. A
 # leaf moves the state by its kind (work.hot, work.seg); a `=>` or a comma
-# before a group names no call, so that group is walked as any other
+# before a group names no call, so that group is walked as any other. The
+# looping defs are looked through only at a hot call: few calls are
 def work(
   n: Tree.Node,
   +ns: List<&2, String>,
@@ -147,9 +148,8 @@ def work(
       +now = work.hot(k, hot, seg, keep)
       +call = Bool.and(work.name(k), String.eq(o, "("))
       +is_pick = Bool.and(call, String.eq(t, "Bool.pick"))
-      +known = List.contains(~String, ~String.eq, ns, t)
-      +mine = Bool.and(Bool.not(String.eq(t, self)), known)
-      +report = Bool.and(now, Bool.and(call, mine))
+      +report = Lazy.and_then(Bool.and(now, call),
+        _u => Bool.and(Bool.not(String.eq(t, self)), List.contains(~String, ~String.eq, ns, t)))
       +inner = Bool.and(now, Bool.not(is_pick))
       +more = List.concat(&2, F.Finding,
         [work(kids, ns, self, path, inner, Bool.pick(U32, is_pick, 0, 9), inner),

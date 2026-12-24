@@ -17,6 +17,23 @@ import ./lemmas/LoopSetIndex.bend as LP
 # group's findings and the rest's, so the count adds one before adding
 # them; the def walk is concat's, so concat's lemmas carry it.
 
+# the looping defs looked through only at a hot call answer as when they
+# always are
+law eager.hot:
+  for now: Bool
+  for call: Bool
+  for -mine: Bool
+  {Lazy.and_then(Bool.and(now, call), _u => mine) == Bool.and(now, Bool.and(call, mine)) : Bool}
+
+def eager.hot(now, call, _mine):
+  match now call:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} _c:
+      {==}
+
 # work finds what the law's count counts, node by node, in every state
 law eager.work:
   for n: Tree.Node
@@ -37,6 +54,22 @@ def eager.work(n, ns, self, path, hot, seg, keep):
       +is_pick = Bool.and(call, String.eq(t, "Bool.pick"))
       +mine = Bool.and(Bool.not(String.eq(t, self)), List.contains(~String, ~String.eq, ns, t))
       +inner = Bool.and(now, Bool.not(is_pick))
+      %Equal.sym(Bool, Lazy.and_then(Bool.and(now, call), _u => mine), Bool.and(now, Bool.and(call, mine)),
+          eager.hot(now, call, mine)) :
+        {List.length(&2, F.Finding, Bool.pick(List<&2, F.Finding>, _,
+          F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
+            t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."}
+            <> List.concat(&2, F.Finding,
+              [Eager.work(kids, ns, self, path, inner, Bool.pick(U32, is_pick, 0, 9), inner),
+                Eager.work(rest, ns, self, path, now, Eager.work.seg(k, seg), keep)]),
+          List.concat(&2, F.Finding,
+            [Eager.work(kids, ns, self, path, inner, Bool.pick(U32, is_pick, 0, 9), inner),
+              Eager.work(rest, ns, self, path, now, Eager.work.seg(k, seg), keep)])))
+          == Bool.pick(Nat, Bool.and(now, Bool.and(call, mine)),
+            1n+Nat.add(Laws.eager.count(kids, ns, self, inner, Bool.pick(U32, is_pick, 0, 9), inner),
+              Laws.eager.count(rest, ns, self, now, Eager.work.seg(k, seg), keep)),
+            Nat.add(Laws.eager.count(kids, ns, self, inner, Bool.pick(U32, is_pick, 0, 9), inner),
+              Laws.eager.count(rest, ns, self, now, Eager.work.seg(k, seg), keep))) : Nat}
       M2.nat.pick(Bool.and(now, Bool.and(call, mine)),
         F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
           t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."},
