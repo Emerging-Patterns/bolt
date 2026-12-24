@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.74.0](https://github.com/Emerging-Patterns/bolt/compare/v1.73.0...v1.74.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **config:** read a setting written on one line, and one with no value ([#434](https://github.com/Emerging-Patterns/bolt/issues/434)) ([26602d2](https://github.com/Emerging-Patterns/bolt/commit/26602d221978a340dbd7cabac9ee5c43a7205ff9))
+* **fmt:** leave a half-written header alone, and CRLF comments clean ([#432](https://github.com/Emerging-Patterns/bolt/issues/432)) ([a1a19ad](https://github.com/Emerging-Patterns/bolt/commit/a1a19ad0692e74efcb8ba42c40e2757eca446d26))
+* **lint:** a path bolt could not read is always an error ([#430](https://github.com/Emerging-Patterns/bolt/issues/430)) ([3534444](https://github.com/Emerging-Patterns/bolt/commit/35344446809b51c06661b6615bf4562706777b0f))
+* **tail:** an arm written on one line is a tail call ([#431](https://github.com/Emerging-Patterns/bolt/issues/431)) ([39ed67f](https://github.com/Emerging-Patterns/bolt/commit/39ed67ff4f366fea414bd2e4b80183e970a0f34a))
+
 ## [1.73.0](https://github.com/Emerging-Patterns/bolt/compare/v1.72.0...v1.73.0) (2026-12-24)
 
 
