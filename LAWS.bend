@@ -41,6 +41,7 @@ import ./laws/NumeralReportsConvertedLiterals.bend as NumeralReportsConvertedLit
 import ./laws/GlyphReportsNumberedChars.bend as GlyphReportsNumberedChars
 import ./laws/RebindReportsReturnedSteps.bend as RebindReportsReturnedSteps
 import ./laws/ProgramReportsOwnNameAsArgument.bend as ProgramReportsOwnNameAsArgument
+import ./laws/RenameKeepsMeanings.bend as RenameKeepsMeanings
 import ./laws/FmtChangesOnlyBlankSpace.bend as FmtChangesOnlyBlankSpace
 import ./laws/FmtPlansEdits.bend as FmtPlansEdits
 import ./laws/FmtSetsLineSpaces.bend as FmtSetsLineSpaces
