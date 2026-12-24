@@ -22,3 +22,15 @@ def Laws.parse_reads_settings(_text):
 
 def Laws.settings_in_file_order(_kids, _body, _rest):
   {==}
+
+def Laws.value_reads_both(_kids, _body):
+  {==}
+
+def Laws.past_colon_takes_rest(_t, _l, _c, _rest):
+  {==}
+
+def Laws.past_colon_skips_brackets(_o, _kids, _e, _rest):
+  {==}
+
+def Laws.setting_without_word(_n, _line):
+  {==}

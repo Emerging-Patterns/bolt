@@ -30,3 +30,6 @@ def Laws.limit_other_skipped(name, other, max, rest, base, e):
 
 def Laws.limit_default(_sets, _name, _base):
   {==}
+
+def Laws.limit_without_number(_n):
+  {==}
