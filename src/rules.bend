@@ -42,6 +42,7 @@ import ./rules/pedantic/rewalk.bend as Rewalk
 import ./rules/suspicious/thunk.bend as Thunk
 import ./rules/suspicious/idle.bend as Idle
 import ./rules/suspicious/spare.bend as Spare
+import ./rules/suspicious/program.bend as Program
 import ./rules/suspicious/fromrev.bend as Fromrev
 import ./rules/suspicious/prefix.bend as Prefix
 import ./rules/suspicious/empty.bend as Empty
@@ -92,6 +93,7 @@ type Which is Data:
   WRewalk{}
   WThunk{}
   WIdle{}
+  WProgram{}
   WFromrev{}
   WPrefix{}
   WEmpty{}
@@ -155,6 +157,8 @@ def on.run(w: Which, +role: Role.Role, +src: Src.Src) -> List<&2, F.Finding>:
       Role.skip(role, _u => Thunk.check(src))
     case WIdle{}:
       Role.skip(role, _u => Idle.check(src))
+    case WProgram{}:
+      Program.check.role(role, src)
     case WFromrev{}:
       Fromrev.check.role(role, src)
     case WPrefix{}:
@@ -211,6 +215,7 @@ def on.table() -> List<&2, Run>:
     Run{"rewalk", WRewalk{}},
     Run{"thunk", WThunk{}},
     Run{"idle", WIdle{}},
+    Run{"program", WProgram{}},
     Run{"fromrev", WFromrev{}},
     Run{"prefix", WPrefix{}},
     Run{"empty", WEmpty{}},

@@ -25,6 +25,7 @@ import ./proofs/NegateReportsNegatedComparisons.bend as PNegateReportsNegatedCom
 import ./proofs/NumeralReportsConvertedLiterals.bend as PNumeralReportsConvertedLiterals
 import ./proofs/GlyphReportsNumberedChars.bend as PGlyphReportsNumberedChars
 import ./proofs/RebindReportsReturnedSteps.bend as PRebindReportsReturnedSteps
+import ./proofs/ProgramReportsOwnNameAsArgument.bend as PProgramReportsOwnNameAsArgument
 import ./proofs/FmtChangesOnlyBlankSpace.bend as PFmtChangesOnlyBlankSpace
 import ./proofs/FmtPlansEdits.bend as PFmtPlansEdits
 import ./proofs/FmtSetsLineSpaces.bend as PFmtSetsLineSpaces

@@ -70,7 +70,7 @@ unset group has its default. The groups:
 | group         | rules                                                                  | default |
 |---------------|------------------------------------------------------------------------|---------|
 | `correctness` | `hole` `pick` `arms` `escape` `setting`                                | error   |
-| `suspicious`  | `unused` `idle` `spare` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
+| `suspicious`  | `unused` `idle` `spare` `program` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
 | `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` (`transcong`: opt-in) | warn |
 | `laws`        | (`coverage`, `closed`: opt-in)                                         | warn    |
@@ -100,7 +100,7 @@ The stable codes, assigned once (do not renumber):
 | | | U018 | `empty` | S011 | `depth` |
 | | | U019 | `idle` | | |
 | | | U020 | `spare` | S012 | `negate` |
-| | | | | S013 | `numeral` |
+| | | U021 | `program` | S013 | `numeral` |
 | | | | | S014 | `glyph` |
 | | | | | S015 | `rebind` |
 
@@ -116,7 +116,8 @@ asks for it. L004 was `quantify`, the opt-in strict mode of `closed`;
 `closed` is strict itself now, and L004 is never reused. U014 was `argv`,
 a check on `IO.args()` readers, retired before its first release: every
 reader already drops the program, and it could not tell one that does from
-one that does not. U014 is never reused either. L005 was `trace`, which
+one that does not. U014 is never reused either; `program` (U021) asks for evidence, a
+head that is parsed or compared as an argument. L005 was `trace`, which
 held a SPEC.md table (now docs/SPEC.md) and the laws' ID tags to each other; a guarantee is
 named by its law file now, and L005 is never reused. U008 `table`, U009
 `hoist`, U010 `ring`, U012 `unit` and U013 `scan` were retired when an audit
@@ -319,6 +320,31 @@ statement.
   56 are in one benchmark's files of seeded bugs (a base arm that answers
   a constant, a step that drops its bound), 56 of its 2,660. Twelve trees
   that prove their defs have none.
+- `program` — the program's own name read as its first argument. `IO.args()`
+  starts with the program as invoked (`./tool 5` gives `[./tool, 5]`), so a
+  reader that takes the head for the first argument parses the program's
+  path, falls back to its default and ignores what was typed. Nothing fails.
+
+  ```bend
+  def size(xs: List<String>, d: U32) -> U32:
+    match xs:
+      case Nil{}:
+        d
+      case h <> _rest:
+        Maybe.default(&2, U32, U32.read(h), d)
+  ```
+
+  Reported where a def binds `v : T <- IO.args()` and hands v whole to a call
+  as its first argument, and the def called, of the same file, opens with a
+  `match` on that parameter alone and in an arm takes the head for data:
+  `U32.read(h)`, `Nat.read(h)`, or a `String.eq` with a string literal. One
+  finding for each such def, on the head's name. Drop the program first, or
+  match `_program <> h <> ..`. Left alone: a head read in any other way (a
+  program that prints its own name, a path opened), a def that calls itself (a
+  search for a flag passes the name by), and a reader in another file. A law
+  file, a proof file and a def that is a proof are exempt. Measured over 425
+  public repos: 40 findings in 11 of them; every one of more than 30 read by
+  hand takes the program's path for an argument.
 - `spare` (project) — an import the file never names, of a file imported
   for its names alone. In a file that is neither a law file nor a proof
   file, `import ./ops.bend as O` when no dotted name of the file outside

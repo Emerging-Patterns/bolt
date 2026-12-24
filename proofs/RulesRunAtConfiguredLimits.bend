@@ -78,6 +78,8 @@ def tune.none(w, _sets):
       {==}
     case Rules.WIdle{}:
       {==}
+    case Rules.WProgram{}:
+      {==}
     case Rules.WFromrev{}:
       {==}
     case Rules.WPrefix{}:
