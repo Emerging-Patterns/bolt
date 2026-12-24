@@ -8,7 +8,9 @@ import ../src/rules/imports.bend as Imports
 import ../laws/RoleFollowsImports.bend as Laws
 import ../src/syntax/bind.bend as Bind
 import ../src/syntax/outline.bend as Outline
+import ../src/syntax/lex.bend as Lex
 import ./lemmas/BinderIndexIsContains.bend as M1
+import ./lemmas/TextScanIsLexed.bend as M2
 
 # roles from the imports (laws/RoleFollowsImports.bend). The law's
 # vocabulary reads the facts the way src/role.bend does, so each list is the
@@ -222,8 +224,11 @@ def Laws.fact_reads(path, _text, _toks, _tree, _bound, items):
     Role.of_path(path), String.eq(Paths.base(path), "main.bend"), z}, Role.states(items), Laws.role.states(items),
     rf.states(items))
 
-def Laws.fact_of_text(_path, _text):
-  {==}
+def Laws.fact_of_text(path, text):
+  +n = Imports.norm(path)
+  Equal.cong(List<&2, Outline.Item>, Role.Fact,
+    items => Role.Fact{n, Imports.targets(items, n), Role.of_path(path), String.eq(Paths.base(path), "main.bend"),
+      Role.states(items)}, Outline.of_text(text), Outline.of_tokens(text, Lex.tokens(text)), M2.sc.items(text))
 
 def Laws.facts_in_order(_s, _ss):
   {==}

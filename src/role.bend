@@ -16,7 +16,6 @@ import ./paths.bend as Paths
 import ./src.bend as Src
 import ./lazy/lazy.bend as Lazy
 import ./rules/imports.bend as Imports
-import ./syntax/lex.bend as Lex
 import ./syntax/outline.bend as Outline
 import ./finding.bend as F
 import ./syntax/bind.bend as Bind
@@ -96,11 +95,11 @@ def fact(s: Src.Src) -> Fact:
   +n = Imports.norm(path)
   Fact{n, Imports.targets(items, n), of_path(path), String.eq(Paths.base(path), "main.bend"), states(items)}
 
-# a file's fact read from its text alone: lexed and outlined for its imports,
-# never parsed, so a file read only for its place in the graph costs little
+# a file's fact read from its text alone: outlined for its imports, neither
+# lexed nor parsed, so a file read only for its place in the graph costs little
 def fact.text(+path: String, +text: String) -> Fact:
   +n = Imports.norm(path)
-  +items = Outline.of_tokens(text, Lex.tokens(text))
+  +items = Outline.of_text(text)
   Fact{n, Imports.targets(items, n), of_path(path), String.eq(Paths.base(path), "main.bend"), states(items)}
 
 # every file's fact, in order

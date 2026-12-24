@@ -494,6 +494,39 @@ def inside.go(toks: List<&2, Lex.Tok>, acc: List<&2, Bool>) -> List<&2, Bool>:
 def inside(toks: List<&2, Lex.Tok>) -> List<&2, Bool>:
   False{} <> List.reverse(&2, Bool, inside.go(toks, []))
 
+# where a scan of the text for its strings stands: the lexer's mode, whether
+# the token it is inside of is a string, and the flags so far (reversed)
+type Scan is Data:
+  Scan{mode: Lex.Mode, str: Bool, flags: List<&2, Bool>}
+
+# one char, moving the scan as the lexer moves (src/syntax/lex.bend `step`),
+# a line break leaving its flag
+def scan.step(+c: Char, st: Scan) -> Scan:
+  Scan{+mode, str, +flags} = st
+  +cls = Lex.classify(c)
+  +on = Lex.continues(mode, cls)
+  +now = Bool.pick(Bool, on, str, Lex.is_str(Lex.begin.kind(cls)))
+  Scan{Bool.pick(Lex.Mode, on, Lex.after(mode, cls), Lex.begin.mode(cls)), now,
+    Bool.pick(List<&2, Bool>, Lex.is_newline(c), now <> flags, flags)}
+
+# every char, in order
+def scan(text: String, st: Scan) -> Scan:
+  match text:
+    case SNil{}:
+      st
+    case SCon{c, rest}:
+      scan(rest, scan.step(c, st))
+
+# the flags a scan leaves, a line each, in order
+def scan.flags(st: Scan) -> List<&2, Bool>:
+  Scan{_mode, _str, flags} = st
+  False{} <> List.reverse(&2, Bool, flags)
+
+# inside, from the text alone: the lexer's walk with no token built, so a
+# file outlined and never linted (src/role.bend) is not lexed
+def inside.text(text: String) -> List<&2, Bool>:
+  scan.flags(scan(text, Scan{Lex.Fresh{}, False{}, []}))
+
 # does the line start inside a string? ins are the flags of it and the lines
 # after it; none left is no
 def inside.hit(ins: List<&2, Bool>) -> Bool:
@@ -527,6 +560,10 @@ def finish(st: St) -> List<&2, Item>:
 # the top-level items of a source whose tokens are already lexed, in order
 def of_tokens(text: String, toks: List<&2, Lex.Tok>) -> List<&2, Item>:
   finish(run(String.lines(text), St{Top{}, 0, [], []}, inside(toks)))
+
+# the top-level items of a source that is not lexed, in order: of_tokens's
+def of_text(+text: String) -> List<&2, Item>:
+  finish(run(String.lines(text), St{Top{}, 0, [], []}, inside.text(text)))
 
 # the top-level items of a source, in order
 def items(+text: String) -> List<&2, Item>:
