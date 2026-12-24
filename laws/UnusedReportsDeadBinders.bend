@@ -1,5 +1,7 @@
 # `unused` reports exactly an unused let, do-bind, lambda binder or parameter,
-# with the header's exemptions: a foreign def, whose parameters are exempt, is
+# with the header's exemptions: the parameters of a def written with no type
+# (`def f(x, y):`), which fills the law that says how many there are, and
+# those of a foreign def,
 # one whose body's first statement is `import`, wherever its header's `->` and
 # return type fall (its body is what is under its whole header,
 # laws/DefSignatureRunsToItsColon.bend).
@@ -21,7 +23,7 @@ import ../src/rules/calls.bend as Calls
 # do-bind or a lambda binder (KLocal), or a parameter (KParam) that is not
 # erased (its declaration opens with `-`) and does not sit on a header line
 # of a foreign def (the first statement under its whole header, Calls.under,
-# is an `import`); its name does not start with `_`; and no use resolves to
+# is an `import`) or of a def whose header writes no type; its name does not start with `_`; and no use resolves to
 # its position. Pattern binders (KPat), a law's `for` names (KFor) and every
 # other kind never count.
 
@@ -46,6 +48,11 @@ def unused.opens(body: Tree.Node) -> Bool:
 def unused.imported(kids: Tree.Node, body: Tree.Node) -> Bool:
   unused.opens(Calls.under(kids, body))
 
+# are a def's parameters fixed by something else: is it foreign, or does its
+# whole header write no type, so that it fills a law?
+def unused.fixed(+kids: Tree.Node, +body: Tree.Node) -> Bool:
+  Bool.or(unused.imported(kids, body), Bool.not(Calls.typed(Calls.header(kids, body))))
+
 # the line of each token
 def unused.token_lines(ts: List<&2, Lex.Tok>) -> List<&2, U32>:
   match ts:
@@ -54,13 +61,13 @@ def unused.token_lines(ts: List<&2, Lex.Tok>) -> List<&2, U32>:
     case Con{Lex.Tok{k, t, +l, c}, rest}:
       l <> unused.token_lines(rest)
 
-# every line a foreign def's header covers, however it is wrapped: the lines
-# of its own tokens, def by def
+# every line the header of a def with fixed parameters covers, however it is
+# wrapped: the lines of its own tokens, def by def
 def unused.headers(root: Tree.Node) -> List<&2, U32>:
   match root:
-    case Tree.NCons{Tree.Stmt{Tree.SDef{}, +kids, body}, rest}:
+    case Tree.NCons{Tree.Stmt{Tree.SDef{}, +kids, +body}, rest}:
       +more = unused.headers(rest)
-      Bool.pick(List<&2, U32>, unused.imported(kids, body),
+      Bool.pick(List<&2, U32>, unused.fixed(kids, body),
         List.append(&2, U32, unused.token_lines(Tree.leaves(kids)), more), more)
     case Tree.NCons{h, rest}:
       unused.headers(rest)
@@ -88,7 +95,7 @@ def unused.seen(uses: List<&2, Bind.Use>, +line: U32, +col: U32) -> Bool:
       Bool.or(unused.names(tg, line, col), unused.seen(rest, line, col))
 
 # is a binder of this kind one the rule speaks for? A let, do-bind or lambda
-# binder is; a parameter is unless erased or on a foreign header line;
+# binder is; a parameter is unless erased or on a fixed header line;
 # nothing else is
 def unused.kept(k: Bind.BindKind, +note: String, +line: U32, +fl: List<&2, U32>) -> Bool:
   match k:
@@ -124,8 +131,8 @@ def unused.count(binds: List<&2, Bind.Bind>, +uses: List<&2, Bind.Use>, +fl: Lis
 # LAW: unused reports one finding for each let, do-bind, lambda binder or
 # parameter no use resolves to, and none for any other binder: not a pattern
 # binder, a name starting with `_`, an erased parameter, a law's `for` name,
-# or a parameter of a foreign def (one whose body opens with `import`),
-# wherever its header's `->` and return type fall
+# or a parameter of a def written with no type or of a foreign def (one whose
+# body opens with `import`), wherever its header's `->` and return type fall
 law unused_counts:
   for +path: String
   for text: String

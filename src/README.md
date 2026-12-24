@@ -261,9 +261,11 @@ statement.
   Exempt: pattern binders
   (naming every field of `Tok{k, t, l, c}` reads better than `_`), names
   starting with `_`, erased parameters (`-x`),
-  a law's `for` names, and every parameter of a foreign def, one whose body's
-  first statement is `import` (its C and JS read them), wherever its
-  header's `->` and return type fall. A name read in a dependent arrow's
+  a law's `for` names, every parameter of a def written with no type
+  (`def f(x, y):`), which fills the law named f (the law says how many there
+  are, so one the proof does not need cannot be dropped), and every parameter
+  of a foreign def, one whose body's first statement is `import` (its C and
+  JS read them), wherever its header's `->` and return type fall. A name read in a dependent arrow's
   types (`@+x: U32 -> S`) is a use.
 - `idle` — a parameter a def only hands back to itself: in a def that calls
   itself, a parameter the body reads, every reading of it in the

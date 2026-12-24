@@ -3,8 +3,10 @@
 # too (`@+x: U32 -> S` reads `S`). Pattern binders are exempt: naming every
 # field of `Tok{k, t, l, c}` reads better than `_`. So are names starting
 # with `_`, erased parameters (`-x`), which exist to be unused, a law's `for`
-# names (hypotheses the proof takes by position), and every parameter of a
-# foreign def, which its C and JS bodies read: one whose body's first
+# names (hypotheses the proof takes by position), every parameter of a def
+# written with no type (`def f(x, y):`), which fills the law named f: the law
+# says how many there are, so one the proof does not need cannot be dropped;
+# and every parameter of a foreign def, which its C and JS bodies read: one whose body's first
 # statement is `import`, wherever its header's `->` and return type fall (the
 # body is what is under the whole header, Calls.under, so `-> IO(T):` on the
 # line after `def f(..) ->` is no part of it).
@@ -41,20 +43,27 @@ def foreign.opens(body: Tree.Node) -> Bool:
     case other:
       False{}
 
-# every header line of the defs whose body is `import "./x.c"`, wherever the
-# header's `->` and return type fall
+# are a def's parameters not its own to drop? A foreign def's are read by its
+# C and JS, and a def written with no type (`def f(x, y):`) fills the law
+# named f, which says how many there are
+def fixed(+kids: Tree.Node, +body: Tree.Node) -> Bool:
+  Bool.or(foreign.opens(Calls.under(kids, body)), Bool.not(Calls.typed(Calls.header(kids, body))))
+
+# every header line of the defs whose parameters are fixed: a foreign def's
+# (its body is `import "./x.c"`), wherever the header's `->` and return type
+# fall, and those of a def that fills a law
 def foreign(root: Tree.Node) -> List<&2, U32>:
   match root:
-    case Tree.NCons{Tree.Stmt{Tree.SDef{}, +kids, body}, rest}:
+    case Tree.NCons{Tree.Stmt{Tree.SDef{}, +kids, +body}, rest}:
       +more = foreign(rest)
       +own = lines(Tree.leaves(kids), more)
-      Bool.pick(List<&2, U32>, foreign.opens(Calls.under(kids, body)), own, more)
+      Bool.pick(List<&2, U32>, fixed(kids, body), own, more)
     case Tree.NCons{other, rest}:
       foreign(rest)
     case other:
       Nil{}
 
-# does a binder of this kind count? Erased and foreign parameters do not
+# does a binder of this kind count? Erased and fixed parameters do not
 def reportable(k: Bind.BindKind, +note: String, +line: U32, +foreign_lines: List<&2, U32>) -> Bool:
   match k:
     case Bind.KLocal{}:

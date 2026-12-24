@@ -7421,6 +7421,30 @@ def inert.unused.opens(body):
     case Tree.Stmt{x, y, z}: {==}
     case Tree.NNil{}: {==}
 
+# a def's parameters, the tree read that way, are fixed as they were
+law inert.unused.fixed:
+  for +kids: Tree.Node
+  for +body: Tree.Node
+  {Unused.fixed(D1.inert.node(kids), D1.inert.node(body)) == Unused.fixed(kids, body) : Bool}
+
+def inert.unused.fixed(kids, body):
+  +u1 = Calls.under(D1.inert.node(kids), D1.inert.node(body))
+  +u2 = Calls.under(kids, body)
+  +h1 = Calls.header(D1.inert.node(kids), D1.inert.node(body))
+  +h2 = Calls.header(kids, body)
+  +o1 = Unused.foreign.opens(u1)
+  +o2 = Unused.foreign.opens(u2)
+  +eo = Equal.trans(Bool, o1, Unused.foreign.opens(D1.inert.node(u2)), o2,
+    Equal.cong(Tree.Node, Bool, z => Unused.foreign.opens(z), u1, D1.inert.node(u2), inert.under(kids, body)),
+    inert.unused.opens(u2))
+  +et = Equal.trans(Bool, Calls.typed(h1), Calls.typed(D1.inert.node(h2)), Calls.typed(h2),
+    Equal.cong(Tree.Node, Bool, z => Calls.typed(z), h1, D1.inert.node(h2), inert.header(kids, body)),
+    inert.typed(h2))
+  Equal.trans(Bool, Bool.or(o1, Bool.not(Calls.typed(h1))), Bool.or(o2, Bool.not(Calls.typed(h1))),
+    Bool.or(o2, Bool.not(Calls.typed(h2))),
+    Equal.cong(Bool, Bool, z => Bool.or(z, Bool.not(Calls.typed(h1))), o1, o2, eo),
+    Equal.cong(Bool, Bool, z => Bool.or(o2, Bool.not(z)), Calls.typed(h1), Calls.typed(h2), et))
+
 # a def's lines onto the lines after it, the tree read that way, are the ones
 # they were
 law inert.unused.def:
@@ -7428,11 +7452,10 @@ law inert.unused.def:
   for +body: Tree.Node
   for +rest: Tree.Node
   for +ih: {Unused.foreign(D1.inert.node(rest)) == Unused.foreign(rest) : List<&2, U32>}
-  {Bool.pick(List<&2, U32>,
-    Unused.foreign.opens(Calls.under(D1.inert.node(kids), D1.inert.node(body))),
+  {Bool.pick(List<&2, U32>, Unused.fixed(D1.inert.node(kids), D1.inert.node(body)),
     Unused.lines(Tree.leaves(D1.inert.node(kids)), Unused.foreign(D1.inert.node(rest))),
     Unused.foreign(D1.inert.node(rest)))
-    == Bool.pick(List<&2, U32>, Unused.foreign.opens(Calls.under(kids, body)),
+    == Bool.pick(List<&2, U32>, Unused.fixed(kids, body),
       Unused.lines(Tree.leaves(kids), Unused.foreign(rest)), Unused.foreign(rest)) : List<&2, U32>}
 
 def inert.unused.def(kids, body, rest, ih):
@@ -7440,12 +7463,9 @@ def inert.unused.def(kids, body, rest, ih):
   +fo = Unused.foreign(rest)
   +ra = Unused.lines(Tree.leaves(D1.inert.node(kids)), fi)
   +rb = Unused.lines(Tree.leaves(kids), fo)
-  +c1 = Unused.foreign.opens(Calls.under(D1.inert.node(kids), D1.inert.node(body)))
-  +c2 = Unused.foreign.opens(Calls.under(kids, body))
-  +ec = Equal.trans(Bool, c1, Unused.foreign.opens(D1.inert.node(Calls.under(kids, body))), c2,
-    Equal.cong(Tree.Node, Bool, z => Unused.foreign.opens(z), Calls.under(D1.inert.node(kids), D1.inert.node(body)),
-      D1.inert.node(Calls.under(kids, body)), inert.under(kids, body)),
-    inert.unused.opens(Calls.under(kids, body)))
+  +c1 = Unused.fixed(D1.inert.node(kids), D1.inert.node(body))
+  +c2 = Unused.fixed(kids, body)
+  +ec = inert.unused.fixed(kids, body)
   +ea = Equal.trans(List<&2, U32>, ra, Unused.lines(Tree.leaves(kids), fi), rb, inert.unused.lines(kids, fi),
     Equal.cong(List<&2, U32>, List<&2, U32>, z => Unused.lines(Tree.leaves(kids), z), fi, fo, ih))
   Equal.trans(List<&2, U32>, Bool.pick(List<&2, U32>, c1, ra, fi), Bool.pick(List<&2, U32>, c2, ra, fi),
