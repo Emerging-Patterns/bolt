@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.69.0](https://github.com/Emerging-Patterns/bolt/compare/v1.68.0...v1.69.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **rules:** `put` and `chars` are removed. A bolt.bend that still sets one gets a `setting` finding (C011); delete the def. A `# noqa` that names C004 or C009 is reported as stale.
+
+### Features
+
+* **rules:** retire put and chars, their premises gone in bend 2.0.41 ([#418](https://github.com/Emerging-Patterns/bolt/issues/418)) ([50ecfd2](https://github.com/Emerging-Patterns/bolt/commit/50ecfd2a52a32555d04e383b5b9d5515eb12f77d))
+
 ## [1.68.0](https://github.com/Emerging-Patterns/bolt/compare/v1.67.0...v1.68.0) (2026-12-23)
 
 
