@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.71.0](https://github.com/Emerging-Patterns/bolt/compare/v1.70.0...v1.71.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **role:** a library's own source is code, not a law file ([#424](https://github.com/Emerging-Patterns/bolt/issues/424)) ([68061e7](https://github.com/Emerging-Patterns/bolt/commit/68061e7c8dad55820c331e5b1d4d88b33563eed7))
+
 ## [1.70.0](https://github.com/Emerging-Patterns/bolt/compare/v1.69.0...v1.70.0) (2026-12-24)
 
 
