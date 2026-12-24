@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.80.0](https://github.com/Emerging-Patterns/bolt/compare/v1.79.0...v1.80.0) (2026-12-24)
+
+
+### Performance Improvements
+
+* **lint:** files are checked side by side ([#451](https://github.com/Emerging-Patterns/bolt/issues/451)) ([3497644](https://github.com/Emerging-Patterns/bolt/commit/3497644228656daa02bab0563c180990e4bdbd30))
+* **rules:** spare and coverage look names up in an index ([#449](https://github.com/Emerging-Patterns/bolt/issues/449)) ([a146cb2](https://github.com/Emerging-Patterns/bolt/commit/a146cb288235c25542c9cea9158e856c67cfebd6))
+
 ## [1.79.0](https://github.com/Emerging-Patterns/bolt/compare/v1.78.0...v1.79.0) (2026-12-24)
 
 
