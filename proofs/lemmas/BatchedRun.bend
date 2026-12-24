@@ -116,6 +116,111 @@ def lk.keeps.app(cs, world, rs, xs, ys):
         List.append(&2, Plan.Kept, Plan.keeps.srcs(cs, world, rs, tl), Plan.keeps.srcs(cs, world, rs, ys)),
         lk.keeps.app(cs, world, rs, tl, ys))
 
+# the first files of a list, then the rest, are the list, wherever it is cut
+law fk.cut.gots:
+  for gs: List<&2, Plan.Got>
+  for n: Nat
+  {List.append(&2, Plan.Got, List.take(&2, Plan.Got, gs, n), List.drop(&2, Plan.Got, gs, n)) == gs
+    : List<&2, Plan.Got>}
+
+def fk.cut.gots(gs, n):
+  match gs n:
+    case Nil{} _m:
+      {==}
+    case Con{h, t} 0n:
+      {==}
+    case Con{+h, +t} 1n+ +p:
+      Equal.cong(List<&2, Plan.Got>, List<&2, Plan.Got>, r => h <> r,
+        List.append(&2, Plan.Got, List.take(&2, Plan.Got, t, p), List.drop(&2, Plan.Got, t, p)), t, fk.cut.gots(t, p))
+
+# the same of parsed files
+law fk.cut.srcs:
+  for ss: List<&2, Src.Src>
+  for n: Nat
+  {List.append(&2, Src.Src, List.take(&2, Src.Src, ss, n), List.drop(&2, Src.Src, ss, n)) == ss : List<&2, Src.Src>}
+
+def fk.cut.srcs(ss, n):
+  match ss n:
+    case Nil{} _m:
+      {==}
+    case Con{h, t} 0n:
+      {==}
+    case Con{+h, +t} 1n+ +p:
+      Equal.cong(List<&2, Src.Src>, List<&2, Src.Src>, r => h <> r,
+        List.append(&2, Src.Src, List.take(&2, Src.Src, t, p), List.drop(&2, Src.Src, t, p)), t, fk.cut.srcs(t, p))
+
+# files parsed in halves are the files parsed in one go
+law fk.srcs:
+  for c: Nat
+  for +gs: List<&2, Plan.Got>
+  {Plan.srcs.fork(c, gs) == Plan.srcs_of(gs) : List<&2, Src.Src>}
+
+def fk.srcs(c, gs):
+  match c:
+    case 0n:
+      {==}
+    case 1n+ +p:
+      +n = Plan.share.half(Plan.gots.sizes(gs))
+      +x = List.take(&2, Plan.Got, gs, n)
+      +y = List.drop(&2, Plan.Got, gs, n)
+      %Equal.sym(List<&2, Src.Src>, Plan.srcs.fork(p, x), Plan.srcs_of(x), fk.srcs(p, x))
+        : {List.append(&2, Src.Src, _, Plan.srcs.fork(p, y)) == Plan.srcs_of(gs) : List<&2, Src.Src>}
+      %Equal.sym(List<&2, Src.Src>, Plan.srcs.fork(p, y), Plan.srcs_of(y), fk.srcs(p, y))
+        : {List.append(&2, Src.Src, Plan.srcs_of(x), _) == Plan.srcs_of(gs) : List<&2, Src.Src>}
+      Equal.trans(List<&2, Src.Src>, List.append(&2, Src.Src, Plan.srcs_of(x), Plan.srcs_of(y)),
+        Plan.srcs_of(List.append(&2, Plan.Got, x, y)), Plan.srcs_of(gs),
+        Equal.sym(List<&2, Src.Src>, Plan.srcs_of(List.append(&2, Plan.Got, x, y)),
+          List.append(&2, Src.Src, Plan.srcs_of(x), Plan.srcs_of(y)), lk.srcs.app(x, y)),
+        Equal.cong(List<&2, Plan.Got>, List<&2, Src.Src>, z => Plan.srcs_of(z), List.append(&2, Plan.Got, x, y), gs,
+          fk.cut.gots(gs, n)))
+
+# files read down in halves keep what the files read down in one go keep
+law fk.keeps:
+  for c: Nat
+  for +cs: List<&2, Plan.Conf>
+  for +world: W.World
+  for +rs: Plan.Roles
+  for +ss: List<&2, Src.Src>
+  {Plan.keeps.fork(c, cs, world, rs, ss) == Plan.keeps.srcs(cs, world, rs, ss) : List<&2, Plan.Kept>}
+
+def fk.keeps(c, cs, world, rs, ss):
+  match c:
+    case 0n:
+      {==}
+    case 1n+ +p:
+      +n = Plan.share.half(Plan.srcs.sizes(ss))
+      +x = List.take(&2, Src.Src, ss, n)
+      +y = List.drop(&2, Src.Src, ss, n)
+      +kx = Plan.keeps.srcs(cs, world, rs, x)
+      +ky = Plan.keeps.srcs(cs, world, rs, y)
+      %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.fork(p, cs, world, rs, x), kx, fk.keeps(p, cs, world, rs, x))
+        : {List.append(&2, Plan.Kept, _, Plan.keeps.fork(p, cs, world, rs, y)) == Plan.keeps.srcs(cs, world, rs, ss)
+          : List<&2, Plan.Kept>}
+      %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.fork(p, cs, world, rs, y), ky, fk.keeps(p, cs, world, rs, y))
+        : {List.append(&2, Plan.Kept, kx, _) == Plan.keeps.srcs(cs, world, rs, ss) : List<&2, Plan.Kept>}
+      Equal.trans(List<&2, Plan.Kept>, List.append(&2, Plan.Kept, kx, ky),
+        Plan.keeps.srcs(cs, world, rs, List.append(&2, Src.Src, x, y)), Plan.keeps.srcs(cs, world, rs, ss),
+        Equal.sym(List<&2, Plan.Kept>, Plan.keeps.srcs(cs, world, rs, List.append(&2, Src.Src, x, y)),
+          List.append(&2, Plan.Kept, kx, ky), lk.keeps.app(cs, world, rs, x, y)),
+        Equal.cong(List<&2, Src.Src>, List<&2, Plan.Kept>, z => Plan.keeps.srcs(cs, world, rs, z),
+          List.append(&2, Src.Src, x, y), ss, fk.cut.srcs(ss, n)))
+
+# files parsed in halves and read down in halves, both at once
+law fk.both:
+  for +cs: List<&2, Plan.Conf>
+  for +world: W.World
+  for +rs: Plan.Roles
+  for +gs: List<&2, Plan.Got>
+  {Plan.keeps.fork(Plan.forks(), cs, world, rs, Plan.srcs.fork(Plan.forks(), gs))
+    == Plan.keeps.srcs(cs, world, rs, Plan.srcs_of(gs)) : List<&2, Plan.Kept>}
+
+def fk.both(cs, world, rs, gs):
+  +s = Plan.srcs.fork(Plan.forks(), gs)
+  Equal.trans(List<&2, Plan.Kept>, Plan.keeps.fork(Plan.forks(), cs, world, rs, s), Plan.keeps.srcs(cs, world, rs, s),
+    Plan.keeps.srcs(cs, world, rs, Plan.srcs_of(gs)), fk.keeps(Plan.forks(), cs, world, rs, s),
+    Equal.cong(List<&2, Src.Src>, List<&2, Plan.Kept>, z => Plan.keeps.srcs(cs, world, rs, z), s, Plan.srcs_of(gs),
+      fk.srcs(Plan.forks(), gs)))
+
 # batch by batch, what is kept is what is kept of every source parsed at once
 law lk.batches:
   for +cs: List<&2, Plan.Conf>
@@ -132,6 +237,10 @@ def lk.batches(cs, world, rs, bs):
     case Con{+b, +tl}:
       +kb = Plan.keeps.srcs(cs, world, rs, Plan.srcs_of(b))
       +rest = List.concat(&2, Plan.Got, tl)
+      %Equal.sym(List<&2, Plan.Kept>,
+          Plan.keeps.fork(Plan.forks(), cs, world, rs, Plan.srcs.fork(Plan.forks(), b)), kb, fk.both(cs, world, rs, b))
+        : {List.append(&2, Plan.Kept, _, Plan.keeps.batches(cs, world, rs, tl))
+          == Plan.keeps.srcs(cs, world, rs, Plan.srcs_of(List.append(&2, Plan.Got, b, rest))) : List<&2, Plan.Kept>}
       Equal.trans(List<&2, Plan.Kept>,
         List.append(&2, Plan.Kept, kb, Plan.keeps.batches(cs, world, rs, tl)),
         List.append(&2, Plan.Kept, kb, Plan.keeps.srcs(cs, world, rs, Plan.srcs_of(rest))),
@@ -267,6 +376,39 @@ def lk.pick(paths, _world, _s):
     case Con{_p, _rest}:
       {==}
 
+# what a run keeps of its sources, graded, is what final.live grades
+law lk.graded:
+  for +world: W.World
+  {Plan.final.of(world, Plan.confs(world), Plan.gots.ix(Plan.inputs(world), W.ix.world(world)),
+      Plan.keeps.run(Plan.keeps.srcs(Plan.confs(world), world,
+        Plan.Roles{
+          Plan.marks.run(W.paths.of(world), world, Plan.srcs_of(Plan.gots.ix(Plan.inputs(world), W.ix.world(world)))),
+          Role.marks(Plan.srcs_of(Plan.gots.ix(Plan.inputs(world), W.ix.world(world))))},
+        Plan.srcs_of(Plan.gots.ix(Plan.inputs(world), W.ix.world(world))))))
+    == Plan.final.live(world) : List<&2, F.Graded>}
+
+def lk.graded(world):
+  +gs = Plan.gots.ix(Plan.inputs(world), W.ix.world(world))
+  +s = Plan.srcs_of(gs)
+  +cs = Plan.confs(world)
+  +ps = W.paths.of(world)
+  +own = Role.marks(s)
+  +run = Plan.marks.run(ps, world, s)
+  +ks = Plan.keeps.srcs(cs, world, Plan.Roles{run, own}, s)
+  %Equal.sym(List<&2, Noqa.Marks>, Plan.keeps.marks(ks), Noqa.of_srcs(s),
+      lk.marks(cs, world, Plan.Roles{run, own}, s))
+    : {Plan.final.of(world, cs, gs, Plan.Run{_, Plan.keeps.found(ks), Plan.keeps.digests(ks)})
+      == Plan.final.live(world) : List<&2, F.Graded>}
+  %Equal.sym(List<&2, F.Finding>, Plan.keeps.found(ks), Plan.per_file.live(cs, world, run, s),
+      lk.found(cs, world, run, own, s))
+    : {Plan.final.of(world, cs, gs, Plan.Run{Noqa.of_srcs(s), _, Plan.keeps.digests(ks)})
+      == Plan.final.live(world) : List<&2, F.Graded>}
+  %Equal.sym(List<&2, Digest.Digest>, Plan.keeps.digests(ks), Digest.all.role(own, s),
+      lk.digests(cs, world, run, own, s))
+    : {Plan.final.of(world, cs, gs, Plan.Run{Noqa.of_srcs(s), Plan.per_file.live(cs, world, run, s), _})
+      == Plan.final.live(world) : List<&2, F.Graded>}
+  {==}
+
 def Laws.final_lean(world):
   +gs = Plan.gots.ix(Plan.inputs(world), W.ix.world(world))
   +s = Plan.srcs_of(gs)
@@ -284,35 +426,50 @@ def Laws.final_lean(world):
   %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.batches(cs, world, Plan.Roles{run, own},
       Plan.batches(gs, 0, Plan.budget())), ks, lk.all(cs, world, Plan.Roles{run, own}, gs, 0, Plan.budget()))
     : {Plan.final.of(world, cs, gs, Plan.keeps.run(_)) == Plan.final.live(world) : List<&2, F.Graded>}
-  %Equal.sym(List<&2, Noqa.Marks>, Plan.keeps.marks(ks), Noqa.of_srcs(s),
-      lk.marks(cs, world, Plan.Roles{run, own}, s))
-    : {Plan.final.of(world, cs, gs, Plan.Run{_, Plan.keeps.found(ks), Plan.keeps.digests(ks)})
-      == Plan.final.live(world) : List<&2, F.Graded>}
-  %Equal.sym(List<&2, F.Finding>, Plan.keeps.found(ks), Plan.per_file.live(cs, world, run, s),
-      lk.found(cs, world, run, own, s))
-    : {Plan.final.of(world, cs, gs, Plan.Run{Noqa.of_srcs(s), _, Plan.keeps.digests(ks)})
-      == Plan.final.live(world) : List<&2, F.Graded>}
-  %Equal.sym(List<&2, Digest.Digest>, Plan.keeps.digests(ks), Digest.all.role(own, s),
-      lk.digests(cs, world, run, own, s))
-    : {Plan.final.of(world, cs, gs, Plan.Run{Noqa.of_srcs(s), Plan.per_file.live(cs, world, run, s), _})
-      == Plan.final.live(world) : List<&2, F.Graded>}
-  {==}
+  lk.graded(world)
 
-# a pick between two values that are the same is the first, whichever is
+# so do the sources worked through side by side
+law lk.par:
+  for +world: W.World
+  {Plan.final.par(world) == Plan.final.live(world) : List<&2, F.Graded>}
+
+def lk.par(world):
+  +gs = Plan.gots.ix(Plan.inputs(world), W.ix.world(world))
+  +s = Plan.srcs_of(gs)
+  +cs = Plan.confs(world)
+  +ps = W.paths.of(world)
+  +own = Role.marks(s)
+  +run = Plan.marks.run(ps, world, s)
+  %Equal.sym(List<&2, Src.Src>, Plan.srcs.fork(Plan.forks(), gs), s, fk.srcs(Plan.forks(), gs))
+    : {Plan.final.of(world, cs, gs, Plan.keeps.run(Plan.keeps.fork(Plan.forks(), cs, world,
+      Plan.Roles{Plan.marks.pick(ps, world, Role.marks(_)), Role.marks(_)}, _)))
+      == Plan.final.live(world) : List<&2, F.Graded>}
+  %Equal.sym(List<&2, Role.Mark>, Plan.marks.pick(ps, world, own), run, lk.pick(ps, world, s))
+    : {Plan.final.of(world, cs, gs, Plan.keeps.run(Plan.keeps.fork(Plan.forks(), cs, world, Plan.Roles{_, own}, s)))
+      == Plan.final.live(world) : List<&2, F.Graded>}
+  %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.fork(Plan.forks(), cs, world, Plan.Roles{run, own}, s),
+      Plan.keeps.srcs(cs, world, Plan.Roles{run, own}, s), fk.keeps(Plan.forks(), cs, world, Plan.Roles{run, own}, s))
+    : {Plan.final.of(world, cs, gs, Plan.keeps.run(_)) == Plan.final.live(world) : List<&2, F.Graded>}
+  lk.graded(world)
+
+# a pick between two values that are both a third is the third, whichever is
 # taken
 law lk.either:
   for b: Bool
-  for +x: List<&2, F.Graded>
-  for +y: List<&2, F.Graded>
-  for e: {y == x : List<&2, F.Graded>}
-  {Lazy.either(List<&2, F.Graded>, b, _u => x, _v => y) == x : List<&2, F.Graded>}
+  for -x: List<&2, F.Graded>
+  for -y: List<&2, F.Graded>
+  for -z: List<&2, F.Graded>
+  for ex: {x == z : List<&2, F.Graded>}
+  for ey: {y == z : List<&2, F.Graded>}
+  {Lazy.either(List<&2, F.Graded>, b, _u => x, _v => y) == z : List<&2, F.Graded>}
 
-def lk.either(b, _x, _y, e):
+def lk.either(b, _x, _y, _z, ex, ey):
   match b:
     case True{}:
-      {==}
+      ex
     case False{}:
-      e
+      ey
 
 def Laws.final_run(world):
-  lk.either(Plan.fits(world), Plan.final.live(world), Plan.final.lean(world), Laws.final_lean(world))
+  lk.either(Plan.fits(world), Plan.final.par(world), Plan.final.lean(world), Plan.final.live(world), lk.par(world),
+    Laws.final_lean(world))

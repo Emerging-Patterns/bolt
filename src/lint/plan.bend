@@ -872,6 +872,85 @@ def keeps.srcs(+cs: List<&2, Conf>, +world: W.World, +rs: Roles, ss: List<&2, Sr
     case Con{s, rest}:
       kept.of(cs, world, rs, s) <> keeps.srcs(cs, world, rs, rest)
 
+# ---------------------------------------------------------------------------
+# files side by side (laws/LargeRunParsesInBatches.bend, final_run). A file is
+# parsed, and read down to what the run keeps of it, without a look at any
+# other, so a list of them is cut in two again and again and each half worked
+# through on its own: `a b = f(x) g(y)` hands the two calls to two of the
+# runtime's threads. A half holds about half of the text, not of the files,
+# since one file can be a tenth of a tree. The halves are put back in order,
+# so the answer is the one the whole list gives.
+
+# how many times a run's files are cut in two: 128 parts, some five to a
+# thread on a machine of 24, so a part that takes long leaves the other
+# threads work
+def forks() -> Nat:
+  7n
+
+# how many of the first files hold `left` characters, by the characters each
+# file holds: a file counts when more than half of it is within them
+def share(ws: List<&2, U32>, +left: U32) -> Nat:
+  match ws:
+    case Nil{}:
+      0n
+    case Con{+w, rest}:
+      Lazy.either(Nat, U32.is_lt(U32.shr(w), left), _u => 1n+share(rest, U32.sub(left, U32.min(w, left))), _v => 0n)
+
+# the characters of all the files
+def share.sum(ws: List<&2, U32>, +n: U32) -> U32:
+  match ws:
+    case Nil{}:
+      n
+    case Con{w, rest}:
+      share.sum(rest, U32.add(n, w))
+
+# how many of the files the first half holds
+def share.half(+ws: List<&2, U32>) -> Nat:
+  share(ws, U32.shr(share.sum(ws, 0)))
+
+# the characters each source holds
+def gots.sizes(gs: List<&2, Got>) -> List<&2, U32>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{g, rest}:
+      got.size(g) <> gots.sizes(rest)
+
+# the characters each parsed source holds
+def srcs.sizes(ss: List<&2, Src.Src>) -> List<&2, U32>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{Src.Src{_path, text, _toks, _tree, _bound, _items}, rest}:
+      W.size.text(text, 0) <> srcs.sizes(rest)
+
+# srcs_of, the sources cut in two `cuts` times
+def srcs.fork(cuts: Nat, +gs: List<&2, Got>) -> List<&2, Src.Src>:
+  match cuts:
+    case 0n:
+      srcs_of(gs)
+    case 1n+ +c:
+      +n = share.half(gots.sizes(gs))
+      a b = srcs.fork(c, List.take(&2, Got, gs, n)) srcs.fork(c, List.drop(&2, Got, gs, n))
+      List.append(&2, Src.Src, a, b)
+
+# keeps.srcs, the sources cut in two `cuts` times
+def keeps.fork(
+  cuts: Nat,
+  +cs: List<&2, Conf>,
+  +world: W.World,
+  +rs: Roles,
+  +ss: List<&2, Src.Src>
+) -> List<&2, Kept>:
+  match cuts:
+    case 0n:
+      keeps.srcs(cs, world, rs, ss)
+    case 1n+ +c:
+      +n = share.half(srcs.sizes(ss))
+      a b = keeps.fork(c, cs, world, rs, List.take(&2, Src.Src, ss, n))
+        keeps.fork(c, cs, world, rs, List.drop(&2, Src.Src, ss, n))
+      List.append(&2, Kept, a, b)
+
 # each batch parsed, read down to what the run keeps and dropped, in order
 def keeps.batches(
   +cs: List<&2, Conf>,
@@ -883,7 +962,8 @@ def keeps.batches(
     case Nil{}:
       Nil{}
     case Con{b, rest}:
-      List.append(&2, Kept, keeps.srcs(cs, world, rs, srcs_of(b)), keeps.batches(cs, world, rs, rest))
+      List.append(&2, Kept, keeps.fork(forks(), cs, world, rs, srcs.fork(forks(), b)),
+        keeps.batches(cs, world, rs, rest))
 
 # each source's noqa marks, in order
 def keeps.marks(ks: List<&2, Kept>) -> List<&2, Noqa.Marks>:
@@ -937,10 +1017,21 @@ def final.lean(+world: W.World) -> List<&2, F.Graded>:
   final.of(world, cs, gs, keeps.run(keeps.batches(cs, world,
     Roles{marks.pick(W.paths.of(world), world, own), own}, batches(gs, 0, budget()))))
 
+# final.live with the sources worked through side by side: all parsed, then
+# each one's role read off the parses, then each read down to what the run
+# keeps of it. The same graded findings (laws/LargeRunParsesInBatches.bend)
+def final.par(+world: W.World) -> List<&2, F.Graded>:
+  +gs = gots.ix(inputs(world), W.ix.world(world))
+  +s = srcs.fork(forks(), gs)
+  +cs = confs(world)
+  +own = Role.marks(s)
+  final.of(world, cs, gs, keeps.run(keeps.fork(forks(), cs, world,
+    Roles{marks.pick(W.paths.of(world), world, own), own}, s)))
+
 # the graded findings of the run bolt makes: every source parsed first when
 # the World's texts fit the budget, a batch at a time when they do not
 def final.run(+world: W.World) -> List<&2, F.Graded>:
-  Lazy.either(List<&2, F.Graded>, fits(world), _u => final.live(world), _v => final.lean(world))
+  Lazy.either(List<&2, F.Graded>, fits(world), _u => final.par(world), _v => final.lean(world))
 
 # ---------------------------------------------------------------------------
 # the plan
