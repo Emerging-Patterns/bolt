@@ -9,7 +9,12 @@ import ../../src/lazy/lazy.bend as Lazy
 import ../../src/rules/digest.bend as Digest
 import ../../src/lint/world.bend as W
 import ../../src/lint/plan.bend as Plan
+import ../../src/paths.bend as Paths
+import ../../src/rules/imports.bend as Imports
+import ../../src/syntax/lex.bend as Lex
+import ../../src/syntax/outline.bend as Outline
 import ../../laws/LargeRunParsesInBatches.bend as Laws
+import ./TextScanIsLexed.bend as M1
 
 # a source put on the batches is that source, then theirs
 law lb.put:
@@ -239,7 +244,13 @@ def lk.facts(gs):
     case Con{Plan.Got{_path, None{}}, +tl}:
       lk.facts(tl)
     case Con{Plan.Got{+path, Some{+text}}, +tl}:
-      Equal.cong(List<&2, Role.Fact>, List<&2, Role.Fact>, r => Role.fact.text(path, text) <> r,
+      +n = Imports.norm(path)
+      %Equal.sym(List<&2, Outline.Item>, Outline.of_text(text), Outline.of_tokens(text, Lex.tokens(text)),
+          M1.sc.items(text)) :
+        {Role.facts(Plan.srcs_of(Plan.Got{path, Some{text}} <> tl))
+          == Role.Fact{n, Imports.targets(_, n), Role.of_path(path), String.eq(Paths.base(path), "main.bend"),
+            Role.states(_)} <> Plan.facts.texts(tl) : List<&2, Role.Fact>}
+      Equal.cong(List<&2, Role.Fact>, List<&2, Role.Fact>, r => Role.fact(Src.of(path, text)) <> r,
         Role.facts(Plan.srcs_of(tl)), Plan.facts.texts(tl), lk.facts(tl))
 
 # the marks picked, given the sources' own, are the marks a run reads
