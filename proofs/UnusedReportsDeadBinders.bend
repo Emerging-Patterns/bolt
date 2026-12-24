@@ -102,28 +102,39 @@ def unused.opens(body):
     case Tree.NNil{}:
       {==}
 
+# the rule's test for fixed parameters is the law's
+law unused.fix:
+  for +kids: Tree.Node
+  for +body: Tree.Node
+  {Unused.fixed(kids, body) == Laws.unused.fixed(kids, body) : Bool}
+
+def unused.fix(kids, body):
+  Equal.cong(Bool, Bool, z => Bool.or(z, Bool.not(Calls.typed(Calls.header(kids, body)))),
+    Unused.foreign.opens(Calls.under(kids, body)), Laws.unused.imported(kids, body),
+    unused.opens(Calls.under(kids, body)))
+
 # a def's lines onto the lines after it, to the rule and to the law
 law unused.def:
   for +kids: Tree.Node
   for +body: Tree.Node
   for +rest: Tree.Node
   for +ih: {Unused.foreign(rest) == Laws.unused.headers(rest) : List<&2, U32>}
-  {Bool.pick(List<&2, U32>, Unused.foreign.opens(Calls.under(kids, body)),
+  {Bool.pick(List<&2, U32>, Unused.fixed(kids, body),
     Unused.lines(Tree.leaves(kids), Unused.foreign(rest)), Unused.foreign(rest))
-    == Bool.pick(List<&2, U32>, Laws.unused.imported(kids, body),
+    == Bool.pick(List<&2, U32>, Laws.unused.fixed(kids, body),
       List.append(&2, U32, Laws.unused.token_lines(Tree.leaves(kids)), Laws.unused.headers(rest)),
       Laws.unused.headers(rest)) : List<&2, U32>}
 
 def unused.def(kids, body, rest, ih):
-  +rc = Unused.foreign.opens(Calls.under(kids, body))
-  +lc = Laws.unused.imported(kids, body)
+  +rc = Unused.fixed(kids, body)
+  +lc = Laws.unused.fixed(kids, body)
   +ra = Unused.lines(Tree.leaves(kids), Unused.foreign(rest))
   +la = List.append(&2, U32, Laws.unused.token_lines(Tree.leaves(kids)), Laws.unused.headers(rest))
   Equal.trans(List<&2, U32>, Bool.pick(List<&2, U32>, rc, ra, Unused.foreign(rest)),
     Bool.pick(List<&2, U32>, lc, ra, Unused.foreign(rest)),
     Bool.pick(List<&2, U32>, lc, la, Laws.unused.headers(rest)),
     Equal.cong(Bool, List<&2, U32>, z => Bool.pick(List<&2, U32>, z, ra, Unused.foreign(rest)), rc, lc,
-      unused.opens(Calls.under(kids, body))),
+      unused.fix(kids, body)),
     M2.unused.pick(lc, ra, la, Unused.foreign(rest), Laws.unused.headers(rest), unused.header(kids, rest, ih), ih))
 
 # the rule's foreign lines are the law's header lines
