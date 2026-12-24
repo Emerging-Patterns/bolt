@@ -49,6 +49,7 @@ import ./rules/style/blank.bend as Blank
 import ./rules/style/negate.bend as Negate
 import ./rules/style/numeral.bend as Numeral
 import ./rules/style/glyph.bend as Glyph
+import ./rules/style/rebind.bend as Rebind
 import ./rules/correctness/escape.bend as Escape
 import ./rules/perf/strings.bend as Strings
 import ./rules/correctness/arms.bend as Arms
@@ -98,6 +99,7 @@ type Which is Data:
   WNegate{}
   WNumeral{}
   WGlyph{}
+  WRebind{}
   WEscape{}
   WStrings{}
   WArms{}
@@ -167,6 +169,8 @@ def on.run(w: Which, +role: Role.Role, +src: Src.Src) -> List<&2, F.Finding>:
       Numeral.check.role(role, src)
     case WGlyph{}:
       Glyph.check.role(role, src)
+    case WRebind{}:
+      Rebind.check.role(role, src)
     case WEscape{}:
       Escape.check(src)
     case WStrings{}:
@@ -214,6 +218,7 @@ def on.table() -> List<&2, Run>:
     Run{"negate", WNegate{}},
     Run{"numeral", WNumeral{}},
     Run{"glyph", WGlyph{}},
+    Run{"rebind", WRebind{}},
     Run{"escape", WEscape{}},
     Run{"strings", WStrings{}},
     Run{"arms", WArms{}},
