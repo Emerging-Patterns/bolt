@@ -445,10 +445,10 @@ def mark(line: U32, +env: List<&2, Bind>, out: Out) -> Out:
   Out{binds, uses, Scope{line, env} <> scopes}
 
 # what the names of a telescope bind as, by its bracket: `(` parameters,
-# `<` type parameters, `{` fields
+# `<` (or `<+`, `<-`) type parameters, `{` fields
 def tele_kind(+o: String) -> BindKind:
   Bool.pick(BindKind, String.eq(o, "("), KParam{},
-    Bool.pick(BindKind, String.eq(o, "<"), KTypeParam{}, KField{}))
+    Bool.pick(BindKind, String.starts_with(o, "<"), KTypeParam{}, KField{}))
 
 # a result's environment
 def env_of(w: W) -> List<&2, Bind>:
@@ -569,11 +569,14 @@ def plan.skip(mode: Mode) -> Mode:
     case MStop{}:
       MStop{}
 
-# the mode the rest is read in after a leaf of kind k
+# the mode the rest is read in after a leaf of kind k. An operator after a
+# def's name is the `?` of `def f?(..)`, and its parameters come after it
 def plan.lmode(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Mode:
   match mode k:
     case MHead{} Lex.TKey{}:
       MName{}
+    case MSig{} Lex.TOp{}:
+      MSig{}
     case MTele{+kind} Lex.TOp{}:
       Bool.pick(Mode, plan.named(rest), MSkip{MTele{kind}}, MTele{kind})
     case MTele{kind} Lex.TColon{}:

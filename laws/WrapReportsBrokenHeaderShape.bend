@@ -41,8 +41,8 @@ import ../src/lazy/lazy.bend as Lazy
 # Wrap.check.is_arrow (a `->`), Wrap.check.is_oparen and Wrap.check.is_cparen
 # (the text `(`, `)`), Lex.is_comma, Lex.significant, Lex.is_name (a name
 # glues a `<` right after it), Wrap.check.brackets (the bracket a token opens
-# or closes: `(` `[` `{` and `)` `]` `}`, a `<` or `<&` glued to a name
-# opening an angle, a run of `>` closing) and Wrap.check.ticks_of (how many
+# or closes: `(` `[` `{` and `)` `]` `}`, a `<`, `<&` or `<+` glued to
+# a name opening an angle, a run of `>` closing) and Wrap.check.ticks_of (how many
 # angles that run closes).
 
 # a comment?

@@ -277,11 +277,12 @@ law wrap_ticks_of_run:
   {Wrap.check.ticks_of(tx)
     == Bool.pick(Nat, Wrap.check.all_gt(tx), Wrap.check.gt_count(String.to_list(tx)), 0n) : Nat}
 
-# LAW: `<` or `<&` opens type arguments only when glued to what is before it
+# LAW: `<`, `<&` or `<+` opens type arguments only when glued to what is before it
 law wrap_angle_opens_when_glued:
   for glued: Bool
   for +tx: String
-  {Wrap.check.opens_angle(glued, tx) == Bool.and(glued, Bool.or(String.eq(tx, "<"), String.eq(tx, "<&"))) : Bool}
+  {Wrap.check.opens_angle(glued, tx)
+    == Bool.and(glued, Bool.or(String.eq(tx, "<"), Bool.or(String.eq(tx, "<&"), String.eq(tx, "<+")))) : Bool}
 
 # is an act the parameter list's own `(`, `)` or comma? Law vocabulary: bolt
 # never calls it

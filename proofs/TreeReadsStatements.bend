@@ -5,6 +5,7 @@ import ../src/syntax/tree.bend as Tree
 import ../laws/TreeReadsStatements.bend as Laws
 import ../laws/defs/Chains.bend as D2
 import ./lemmas/BoolEmptiness.bend as M1
+import ./lemmas/RoleProofPicked.bend as M9
 
 def Laws.angle_opens_when_glued(k, _tt, _glued):
   match k:
@@ -38,6 +39,70 @@ def Laws.angle_opens_when_glued(k, _tt, _glued):
       {==}
     case Lex.TBind{}:
       {==}
+    case Lex.TArrow{}:
+      {==}
+    case Lex.TLam{}:
+      {==}
+    case Lex.TAll{}:
+      {==}
+    case Lex.TAmp{}:
+      {==}
+    case Lex.TOpen{}:
+      {==}
+    case Lex.TClose{}:
+      {==}
+    case Lex.TComma{}:
+      {==}
+
+# what is not glued opens nothing
+law tr.glued:
+  for g: Bool
+  for h: Bool
+  for e: {Bool.and(g, True{}) == False{} : Bool}
+  {Bool.and(g, h) == False{} : Bool}
+
+def tr.glued(g, h, e):
+  match g:
+    case True{}:
+      Empty.absurd({h == False{} : Bool}, M9.unsafe.false_true(Equal.sym(Bool, True{}, False{}, e)))
+    case False{}:
+      {==}
+
+def Laws.params_open_after_type_name(_indent, _name, _word, _line, _col, _body, _rest):
+  {==}
+
+def Laws.params_open_by_glued_arrow(k, glued, stack, e):
+  match k:
+    case Lex.TName{}:
+      {==}
+    case Lex.TUpper{}:
+      {==}
+    case Lex.TDotted{}:
+      {==}
+    case Lex.TWild{}:
+      {==}
+    case Lex.TKey{}:
+      {==}
+    case Lex.TNum{}:
+      {==}
+    case Lex.TStr{}:
+      {==}
+    case Lex.TChar{}:
+      {==}
+    case Lex.TComment{}:
+      {==}
+    case Lex.TSpace{}:
+      {==}
+    case Lex.TNewline{}:
+      {==}
+    case Lex.TOp{}:
+      {==}
+    case Lex.TColon{}:
+      {==}
+    case Lex.TEq{}:
+      {==}
+    case Lex.TBind{}:
+      tr.glued(glued, Tree.heads_type(stack), e)
     case Lex.TArrow{}:
       {==}
     case Lex.TLam{}:
