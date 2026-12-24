@@ -3,4 +3,4 @@ import Base
 
 # the release number
 def text() -> String:
-  "1.71.0" # x-release-please-version
+  "1.72.0" # x-release-please-version
