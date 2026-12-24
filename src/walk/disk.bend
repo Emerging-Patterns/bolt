@@ -1,8 +1,9 @@
 # walk/disk: an effect (CPU event loop only): the names directly in a
 # directory, whether a path is a directory, and the working directory
 # relative paths are named from. A name that is itself a directory ends in
-# "/"; "." and ".." are never in the list, and a directory that cannot be
-# opened lists as empty. Order is the file system's; the lint planner
+# "/"; "." and ".." are never in the list, and a directory the
+# system does not let bolt open lists as the one name "/", which no entry can
+# have (W.listed reads it); one that is gone lists as empty. Order is the file system's; the lint planner
 # (src/lint/plan.bend) sorts what it keeps.
 #
 # It is the real file system, through a foreign effect (dir.c, dir.js) that
@@ -11,7 +12,7 @@
 # File, which tells a directory from a file.
 #
 # Trusted, not proved: the listing effect returns a directory's entries,
-# marking directories with `/`, the OS tells the truth when `is_dir` asks
+# marking directories with `/`, or says it was refused, the OS tells the truth when `is_dir` asks
 # whether a path is a folder, and the file read returns a file's text. They
 # are foreign code, and the planner takes their answers as given.
 import Base

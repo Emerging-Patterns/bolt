@@ -1,9 +1,11 @@
 // walkdir.entries: the names directly in a directory, one a line, a
 // directory's name ending in "/". A directory that cannot be opened answers
-// nothing, as `find` skips what it cannot read. Symbolic links are named as
+// the one line "/", a name no entry can have, unless it is gone or is no
+// directory: then it answers nothing. Symbolic links are named as
 // files even when they point at a directory, so a link cannot make the walk
 // loop.
 #include <dirent.h>
+#include <errno.h>
 #include <string.h>
 #include <sys/stat.h>
 
@@ -51,6 +53,9 @@ Term walkdir_entries_run(Env e, Term* f, IoWork* w) {
       buf[len++] = '\n';
     }
     closedir(d);
+  } else if (errno != ENOENT && errno != ENOTDIR) {
+    buf[len++] = '/';
+    buf[len++] = '\n';
   }
   free(dir);
   Term s = io_str(e, buf, len);

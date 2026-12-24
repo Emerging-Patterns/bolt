@@ -146,12 +146,26 @@ def tree(+world: W.World) -> Walk:
 # ---------------------------------------------------------------------------
 # the files of the run
 
+# the directories of these the World says could not be listed, in order
+def refused(ds: List<&2, String>, +world: W.World) -> List<&2, String>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{+d, rest}:
+      +more = refused(rest, world)
+      Bool.pick(List<&2, String>, W.refused(world, d), d <> more, more)
+
+# what a walk leaves to lint: the files it found, and each directory it was
+# refused, which has no text and so is a `read` finding
+def walk.all(+wk: Walk, +world: W.World) -> List<&2, String>:
+  List.append(&2, String, walk.found(wk), refused(walk.read(wk), world))
+
 # the files named, or every `.bend` file the walk finds when none were
 def files.named(paths: List<&2, String>, +world: W.World) -> List<&2, String>:
   match paths:
     case Nil{}:
-      +found = walk.found(tree(world))
-      List.sort(~String, ~String.is_le, found)
+      +all = walk.all(tree(world), world)
+      List.sort(~String, ~String.is_le, all)
     case Con{p, rest}:
       p <> rest
 

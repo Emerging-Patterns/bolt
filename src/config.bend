@@ -358,10 +358,16 @@ def level.of(+sets: List<&2, LevelSet>, +group: String, +rule: String) -> Level:
   Maybe.default(&2, Level, set_level(sets, rule),
     Lazy.stop(Level, opt_in(rule), Off{}, _u => Maybe.default(&2, Level, set_level(sets, group), default(group))))
 
-# the rule's own setting, else its group's, else the group's default
-def level(cfg: Config, group: String, rule: String) -> Level:
+# is it `read`, a path bolt could not read? No setting changes its level: a run
+# that never read a file it was given cannot call that file clean
+def fixed(rule: String) -> Bool:
+  String.eq(rule, "read")
+
+# `read` is an error; any other rule's level is its own setting, else its
+# group's, else the group's default
+def level(cfg: Config, group: String, +rule: String) -> Level:
   Config{s, _lims} = cfg
-  level.of(s, group, rule)
+  Lazy.stop(Level, fixed(rule), Error{}, _u => level.of(s, group, rule))
 
 # limits
 # ------
