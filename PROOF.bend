@@ -29,6 +29,7 @@ import ./proofs/ProgramReportsOwnNameAsArgument.bend as PProgramReportsOwnNameAs
 import ./proofs/RenameKeepsMeanings.bend as PRenameKeepsMeanings
 import ./proofs/LambdaScopeEndsAtComma.bend as PLambdaScopeEndsAtComma
 import ./proofs/FmtChangesOnlyBlankSpace.bend as PFmtChangesOnlyBlankSpace
+import ./proofs/FmtNamesFailedWrites.bend as PFmtNamesFailedWrites
 import ./proofs/FmtPlansEdits.bend as PFmtPlansEdits
 import ./proofs/FmtSetsLineSpaces.bend as PFmtSetsLineSpaces
 import ./proofs/ConfigLevelsResolve.bend as PConfigLevelsResolve

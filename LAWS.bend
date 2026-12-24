@@ -44,6 +44,7 @@ import ./laws/ProgramReportsOwnNameAsArgument.bend as ProgramReportsOwnNameAsArg
 import ./laws/RenameKeepsMeanings.bend as RenameKeepsMeanings
 import ./laws/LambdaScopeEndsAtComma.bend as LambdaScopeEndsAtComma
 import ./laws/FmtChangesOnlyBlankSpace.bend as FmtChangesOnlyBlankSpace
+import ./laws/FmtNamesFailedWrites.bend as FmtNamesFailedWrites
 import ./laws/FmtPlansEdits.bend as FmtPlansEdits
 import ./laws/FmtSetsLineSpaces.bend as FmtSetsLineSpaces
 import ./laws/ConfigLevelsResolve.bend as ConfigLevelsResolve

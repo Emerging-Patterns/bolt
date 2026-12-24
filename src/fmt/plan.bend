@@ -12,7 +12,9 @@
 # formatting would change whose text holds U+FFFD is `skipped (not UTF-8)
 # <path>` and is never written: the character is what a byte that is not
 # UTF-8 reads as, so writing the text back could change the file beyond its
-# blank space. With nothing to say the one line is `clean`.
+# blank space. With nothing to say the one line is `clean`. A write that
+# fails stops no other: its path is said to be `cannot write <path>` in place
+# of `formatted <path>`, and the run exits 1.
 import Base
 import ../fmt.bend as Fmt
 import ../lazy/lazy.bend as Lazy
@@ -179,3 +181,24 @@ def plan.at(+check: Bool, +gs: List<&2, Lint.Got>) -> Plan:
 # what `bolt format` does in a World: check says whether it only checks
 def plan(check: Bool, +world: W.World) -> Plan:
   plan.at(check, Lint.gots(Lint.inputs(world), world))
+
+# the lines but the ones given
+def without(ls: List<&2, String>, +gone: List<&2, String>) -> List<&2, String>:
+  match ls:
+    case Nil{}:
+      Nil{}
+    case Con{+l, rest}:
+      +more = without(rest, gone)
+      Bool.pick(List<&2, String>, List.contains(~String, ~String.eq, gone, l), more, l <> more)
+
+# what is left to do once the edits are carried out, told the paths that
+# could not be written: the plan's lines and exit status when there are none;
+# else each such path is said not to have been written, and no longer said to
+# be formatted, and the run fails
+def settled(failed: List<&2, String>, lines: List<&2, String>, exit: U32) -> Plan:
+  match failed:
+    case Nil{}:
+      Plan{Nil{}, lines, exit}
+    case Con{+p, +rest}:
+      Plan{Nil{},
+        List.append(&2, String, said("cannot write", p <> rest), without(lines, said(word(False{}), p <> rest))), 1}
