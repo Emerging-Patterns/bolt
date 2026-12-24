@@ -1,4 +1,5 @@
 # `pick` reports exactly a self-call in one or both branches of `Bool.pick`,
+# a branch that is a lambda aside (its body runs only when it is applied),
 # and does not report again a nested pick in a branch it reported.
 import Base
 import ../src/syntax/lex.bend as Lex
@@ -16,9 +17,35 @@ import ../src/rules/tokens.bend as T
 # self-call, the def's own name followed by a `(` group (Calls.calls),
 # counted here over every chain the walk can meet.
 
-# does a branch of a pick, its third or fourth argument, call the def?
+# is the token a `=>`?
+def pick.arrow(k: Lex.TokKind) -> Bool:
+  match k:
+    case Lex.TLam{}:
+      True{}
+    case other:
+      False{}
+
+# is a branch a lambda: is one of its own tokens, outside any bracket, a `=>`?
+def pick.lambda(n: Tree.Node) -> Bool:
+  match n:
+    case Tree.NCons{Tree.Leaf{Lex.Tok{k, t, l, c}}, rest}:
+      Bool.or(pick.arrow(k), pick.lambda(rest))
+    case Tree.NCons{h, rest}:
+      pick.lambda(rest)
+    case other:
+      False{}
+
+# LAW: evaluating a branch runs a call of the def exactly when the branch
+# calls it and is no lambda
+law pick_runs:
+  for +branch: Tree.Node
+  for +name: String
+  {Pick.runs(branch, name) == Bool.and(Bool.not(pick.lambda(branch)), Calls.calls(branch, name)) : Bool}
+
+# does evaluating a branch of a pick, its third or fourth argument, call the
+# def?
 def pick.branch(+as: List<&2, Tree.Node>, +name: String) -> Bool:
-  Bool.or(Calls.calls(Calls.arg(as, 2n), name), Calls.calls(Calls.arg(as, 3n), name))
+  Bool.or(Pick.runs(Calls.arg(as, 2n), name), Pick.runs(Calls.arg(as, 3n), name))
 
 # is argument nth of `Bool.pick(T, c, a, b)` a branch: a or b?
 def pick.branch_arg(nth: Nat) -> Bool:
@@ -88,7 +115,7 @@ law pick_next:
   {Pick.next(k, nth) == pick.step(k, nth) : Nat}
 
 # LAW: over any chain, pick reports one finding for each `Bool.pick(..)` whose
-# third or fourth argument calls the def, in both or in one, none for a pick
+# third or fourth argument, no lambda, calls the def, in both or in one, none for a pick
 # inside a branch of one it reported, and one for a pick in its condition
 law pick_walk_counts:
   for n: Tree.Node

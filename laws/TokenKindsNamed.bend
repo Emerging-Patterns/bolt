@@ -24,6 +24,11 @@ law calls_kind_arrow_kinds:
   for k: Lex.TokKind
   {Calls.kind.arrow(k) == D1.kinds.among(k, [Lex.TArrow{}]) : Bool}
 
+# LAW: Calls.kind.lam holds for exactly a `=>`
+law calls_kind_lam_kinds:
+  for k: Lex.TokKind
+  {Calls.kind.lam(k) == D1.kinds.among(k, [Lex.TLam{}]) : Bool}
+
 # LAW: Calls.kind.colon holds for exactly a `:`
 law calls_kind_colon_kinds:
   for k: Lex.TokKind

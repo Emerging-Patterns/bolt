@@ -8,6 +8,98 @@ import ../src/rules/calls.bend as Calls
 import ../src/rules/correctness/pick.bend as Pick
 import ../laws/PickReportsSelfCalls.bend as Laws
 import ./lemmas/Pick.bend as M1
+import ./lemmas/Put.bend as M4
+
+# the rule's `=>` is the law's
+law pick.lam.kind:
+  for k: Lex.TokKind
+  {Calls.kind.lam(k) == Laws.pick.arrow(k) : Bool}
+
+def pick.lam.kind(k):
+  match k:
+    case Lex.TName{}:
+      {==}
+    case Lex.TUpper{}:
+      {==}
+    case Lex.TDotted{}:
+      {==}
+    case Lex.TWild{}:
+      {==}
+    case Lex.TKey{}:
+      {==}
+    case Lex.TNum{}:
+      {==}
+    case Lex.TStr{}:
+      {==}
+    case Lex.TChar{}:
+      {==}
+    case Lex.TComment{}:
+      {==}
+    case Lex.TSpace{}:
+      {==}
+    case Lex.TNewline{}:
+      {==}
+    case Lex.TOp{}:
+      {==}
+    case Lex.TColon{}:
+      {==}
+    case Lex.TEq{}:
+      {==}
+    case Lex.TBind{}:
+      {==}
+    case Lex.TArrow{}:
+      {==}
+    case Lex.TLam{}:
+      {==}
+    case Lex.TAll{}:
+      {==}
+    case Lex.TAmp{}:
+      {==}
+    case Lex.TOpen{}:
+      {==}
+    case Lex.TClose{}:
+      {==}
+    case Lex.TComma{}:
+      {==}
+
+# the rule's lambda test is the law's
+law pick.lam:
+  for n: Tree.Node
+  {Calls.has_lam(n) == Laws.pick.lambda(n) : Bool}
+
+def pick.lam(n):
+  match n:
+    case Tree.NCons{h, +rest}:
+      match h:
+        case Tree.Leaf{tok}:
+          match tok:
+            case Lex.Tok{+k, t, l, c}:
+              Equal.trans(Bool, Lazy.or_else(Calls.kind.lam(k), _u => Calls.has_lam(rest)),
+                Lazy.or_else(Laws.pick.arrow(k), _u => Calls.has_lam(rest)),
+                Bool.or(Laws.pick.arrow(k), Laws.pick.lambda(rest)),
+                Equal.cong(Bool, Bool, z => Lazy.or_else(z, _u => Calls.has_lam(rest)), Calls.kind.lam(k),
+                  Laws.pick.arrow(k), pick.lam.kind(k)),
+                M4.put.or(Laws.pick.arrow(k), Calls.has_lam(rest), Laws.pick.lambda(rest), pick.lam(rest)))
+        case Tree.Group{o, gk, cl}:
+          pick.lam(rest)
+        case Tree.Stmt{sk, sks, sb}:
+          pick.lam(rest)
+        case Tree.NNil{}:
+          pick.lam(rest)
+        case Tree.NCons{x, y}:
+          pick.lam(rest)
+    case Tree.Leaf{tok}:
+      {==}
+    case Tree.Group{o, gk, cl}:
+      {==}
+    case Tree.Stmt{sk, sks, sb}:
+      {==}
+    case Tree.NNil{}:
+      {==}
+
+def Laws.pick_runs(branch, name):
+  Equal.cong(Bool, Bool, z => Bool.and(Bool.not(z), Calls.calls(branch, name)), Calls.has_lam(branch),
+    Laws.pick.lambda(branch), pick.lam(branch))
 
 # either finding of a pick is the law's hit: a branch calls the def
 law pick.either:
@@ -216,8 +308,8 @@ def Laws.pick_walk_counts(nn, name, path, quiet, hush, nth):
                       +q = Pick.mute(quiet, hush, at)
                       +as = Calls.args(kids)
                       +p = String.eq(t, "Bool.pick")
-                      +a = Calls.calls(Calls.arg(as, 2n), name)
-                      +b = Calls.calls(Calls.arg(as, 3n), name)
+                      +a = Pick.runs(Calls.arg(as, 2n), name)
+                      +b = Pick.runs(Calls.arg(as, 3n), name)
                       +two = Bool.and(Bool.and(p, Bool.not(q)), Bool.and(a, b))
                       +one = Bool.and(Bool.and(p, Bool.not(two)), Bool.and(Bool.not(q), Bool.or(a, b)))
                       +hit = Bool.and(p, Bool.and(Bool.not(q), Bool.or(a, b)))
@@ -227,7 +319,7 @@ def Laws.pick_walk_counts(nn, name, path, quiet, hush, nth):
                       +cr = Laws.pick.count(r2, name, quiet, hush, at)
                       +found = pick.hit(p, q, a, b,
                         F.Finding{path, l, c, 9, "pick",
-                          name ++ " calls itself in both branches of Bool.pick, which evaluates both, so both calls run; bind the call once above the pick."},
+                          name ++ " calls itself in both branches of Bool.pick, which evaluates both, so both calls run; bind the call once above the pick, or, where the two calls differ, branch with `match` on the condition."},
                         F.Finding{path, l, c, 9, "pick",
                           name ++ " calls itself in one branch of Bool.pick, which evaluates both, so the call always runs and never exits early; branch with `match` on the condition instead."},
                         List.concat(&2, F.Finding, [fk, fr]), Nat.add(ck, cr),

@@ -60,6 +60,14 @@ def kind.arrow(k: Lex.TokKind) -> Bool:
     case other:
       False{}
 
+# `=>`
+def kind.lam(k: Lex.TokKind) -> Bool:
+  match k:
+    case Lex.TLam{}:
+      True{}
+    case other:
+      False{}
+
 # a plain operator (`-`, `~`, `+`)
 def kind.oper(k: Lex.TokKind) -> Bool:
   match k:
@@ -346,6 +354,14 @@ def has_arrow(p: Tree.Node) -> Bool:
   match p:
     case Tree.NCons{h, rest}:
       Lazy.or_else(kind.leaf(~kind.arrow, h), _u => has_arrow(rest))
+    case other:
+      False{}
+
+# does a chain hold a top-level `=>`? As an argument it is then a lambda
+def has_lam(p: Tree.Node) -> Bool:
+  match p:
+    case Tree.NCons{h, rest}:
+      Lazy.or_else(kind.leaf(~kind.lam, h), _u => has_lam(rest))
     case other:
       False{}
 

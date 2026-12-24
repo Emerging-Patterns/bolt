@@ -442,7 +442,11 @@ statement.
   function: both branches run whatever the condition. In both branches, two
   recursive calls a step is 2^n work (a per-token scan took 20 s this way and
   20 ms as one pass); in one branch, the call runs even when the condition
-  says stop, so a search never exits early. Bind the call once above the pick
+  says stop, so a search never exits early. A branch that is a lambda
+  (`Bool.pick(Unit -> T, hit, _u => x, _u => go(rest))(Unit{})`) is left
+  alone: the pick hands back a value and only the one applied runs (bend
+  2.0.41, native: 200,000 such searches of a list whose head is the answer
+  finish at once). Bind the call once above the pick
   (`+more = go(rest)`) and pick between `x <> more` and `more`, or hand a
   helper that matches on the Bool. A self-call is the def's name followed by
   `(..)`, so a parameter named like the def is not one. A pick nested in a
@@ -467,7 +471,7 @@ statement.
   `&&`/`||`, matched by exactly those texts (a qualified `Base.Bool.or` is not
   seen). They are functions too: both sides always run, so there is no
   short-circuit (a game's overlap test went 31 -> 55 fps once the call moved
-  out). Bind the call above, or match on the first Bool. A self-call in a
+  out). Match on the first Bool in a helper. A self-call in a
   lambda body (`_u => go(rest)`, a `Unit -> T` thunk) is not counted: the thunk
   does not run eagerly, unless its own body holds `&&`/`||`.
 - `eager` — a branch of a `Bool.pick` holds a call to another def of the
@@ -476,7 +480,9 @@ statement.
   game's overlap test in a branch went 31 -> 55 fps once it moved out; one
   `gaps(..)` in a branch here cost 88 s of a 100 s run). `pick` sees only the
   self-call and `strict` only Bool.and/or, so the call to a neighbour is this
-  rule's. Bind it above the pick, or branch with `match` on the condition.
+  rule's. Branch with `match` on the condition, in a helper that takes it as a
+  parameter. (Bound above the pick, the call is out of this rule's sight and
+  still runs every time.)
   For a search that recurses, carry the test as a Bool into the next call
   (`go(rest, k, test(h))`) and match on it first, so the step stays a loop;
   a `Unit -> T` thunk around the recursive call leaves the loop on every step

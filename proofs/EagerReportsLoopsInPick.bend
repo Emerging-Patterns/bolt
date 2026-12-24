@@ -39,7 +39,7 @@ def eager.work(n, ns, self, path, hot, seg, keep):
       +inner = Bool.and(now, Bool.not(is_pick))
       M2.nat.pick(Bool.and(now, Bool.and(call, mine)),
         F.Finding{path, l, c, U32.from_nat(String.length(t)), "eager",
-          t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; bind it above the pick, or branch with `match` on the condition."},
+          t ++ " is called in a branch of Bool.pick, which evaluates both branches, so it runs whatever the condition; branch with `match` on the condition, in a helper that takes it as a parameter."},
         List.concat(&2, F.Finding,
           [Eager.work(kids, ns, self, path, inner, Bool.pick(U32, is_pick, 0, 9), inner),
             Eager.work(rest, ns, self, path, now, Eager.work.seg(k, seg), keep)]),
