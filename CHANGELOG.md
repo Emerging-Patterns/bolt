@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.70.0](https://github.com/Emerging-Patterns/bolt/compare/v1.69.0...v1.70.0) (2026-12-24)
+
+
+### Features
+
+* **rules:** glyph (S014), a char written as its number ([#423](https://github.com/Emerging-Patterns/bolt/issues/423)) ([9d8bf37](https://github.com/Emerging-Patterns/bolt/commit/9d8bf375294e3b40dbc539c881f117f67c4367bd))
+
+
+### Bug Fixes
+
+* **rules:** pick leaves lambda branches alone, eager's advice is honest ([#420](https://github.com/Emerging-Patterns/bolt/issues/420)) ([db227da](https://github.com/Emerging-Patterns/bolt/commit/db227da3fff56c7973caf8746d3f3633f6ec7867))
+* **rules:** unused leaves the parameters of a def that fills a law ([#421](https://github.com/Emerging-Patterns/bolt/issues/421)) ([0941a14](https://github.com/Emerging-Patterns/bolt/commit/0941a1441d5c2828764dff037082d47877af7db2))
+
 ## [1.69.0](https://github.com/Emerging-Patterns/bolt/compare/v1.68.0...v1.69.0) (2026-12-24)
 
 
