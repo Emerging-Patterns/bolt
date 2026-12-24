@@ -15,6 +15,8 @@ import ../src/syntax/lex.bend as Lex
 import ../laws/LspDiagnosticsMatchCli.bend as Laws
 import ./lemmas/PublishComparisons.bend as M1
 import ./lemmas/ReplyIndex.bend as M9
+import ../laws/OffRulesAreNotRun.bend as L1
+import ./lemmas/OffRules.bend as M2
 
 # appending nothing leaves a list as it was
 law pub.app_nil:
@@ -194,6 +196,37 @@ def pub.noqa_near(world, path, text, gs):
       Rules.on.at(path, NoqaRule.check(Noqa.marks(Lex.tokens(text)), False{}, path, gs))),
     pub.grade_near(world, path, NoqaRule.check(Noqa.marks(Lex.tokens(text)), False{}, path, gs)))
 
+# the editor's lint with every rule run, the ones set off included
+def pub.lint.all(
+  +path: String,
+  +text: String,
+  rs: List<&2, Maybe<&2, String>>,
+  ms: List<&2, Role.Mark>
+) -> List<&2, F.Graded>:
+  +cfg = Config.nearest(rs)
+  Bool.pick(List<&2, F.Graded>, Plan.is_config(path), [],
+    Plan.after([Noqa.file(path, Lex.tokens(text))], False{},
+      Rules.graded(cfg, Rules.on.role(cfg, Role.of(ms, path), Src.of(path, text))), fs => Rules.graded(cfg, fs)))
+
+# the editor runs only the rules that are on, and shows what running every
+# rule would (laws/OffRulesAreNotRun.bend)
+law pub.live:
+  for +path: String
+  for +text: String
+  for +rs: List<&2, Maybe<&2, String>>
+  for +ms: List<&2, Role.Mark>
+  {Server.pub.lint(path, text, rs, ms) == pub.lint.all(path, text, rs, ms) : List<&2, F.Graded>}
+
+def pub.live(path, text, rs, ms):
+  +cfg = Config.nearest(rs)
+  +r = Role.of(ms, path)
+  +s = Src.of(path, text)
+  Equal.cong(List<&2, F.Graded>, List<&2, F.Graded>,
+    gs => Bool.pick(List<&2, F.Graded>, Plan.is_config(path), [],
+      Plan.after([Noqa.file(path, Lex.tokens(text))], False{}, gs, fs => Rules.graded(cfg, fs))),
+    Rules.graded(cfg, Rules.on.role.live(cfg, r, s)), Rules.graded(cfg, Rules.on.role(cfg, r, s)),
+    L1.live_grades_alike(cfg, r, s))
+
 # the LSP's lint and the CLI's per-file findings for a source (b False) or
 # a bolt.bend (b True)
 law pub.cli.case:
@@ -204,7 +237,7 @@ law pub.cli.case:
   for +ms: List<&2, Role.Mark>
   for hc: {Plan.is_config(path) == b : Bool}
   for ht: {W.text(world, path) == Some{text} : Maybe<&2, String>}
-  {Server.pub.lint(path, text, Plan.texts.at(Server.pub.cands(W.cwd.of(world), path), world), ms)
+  {pub.lint.all(path, text, Plan.texts.at(Server.pub.cands(W.cwd.of(world), path), world), ms)
     == Plan.after(Noqa.of_srcs(Plan.srcs_of(Plan.gots(Bool.pick(List<&2, String>, b, [], [path]), world))), False{},
       Plan.grade(Plan.confs.at(Plan.conf.dirs(Bool.pick(List<&2, String>, b, [], [path])), world), world,
         Plan.per_file.role(Plan.confs.at(Plan.conf.dirs(Bool.pick(List<&2, String>, b, [], [path])), world), world,
@@ -281,9 +314,14 @@ def pub.cli.case(b, world, path, text, ms, hc, ht):
         Role.of(ms, path), Src.of(path, text)))))
 
 def Laws.lint_is_cli(world, path, text, h, ht):
+  +rs = Plan.texts.at(Server.pub.cands(W.cwd.of(world), path), world)
+  +ms = Server.pub.marks(world)
+  %Equal.sym(List<&2, F.Graded>, Server.pub.lint(path, text, rs, ms), pub.lint.all(path, text, rs, ms),
+      pub.live(path, text, rs, ms)) :
+    {_ == Laws.pub.cli(world) : List<&2, F.Graded>}
   %Equal.sym(List<&2, Plan.Conf>, Plan.confs(world), Plan.confs.at(Plan.conf.dirs(Plan.inputs(world)), world),
     M9.ri.confs_spec(world)) :
-    {Server.pub.lint(path, text, Plan.texts.at(Server.pub.cands(W.cwd.of(world), path), world),
+    {pub.lint.all(path, text, Plan.texts.at(Server.pub.cands(W.cwd.of(world), path), world),
       Server.pub.marks(world))
       == Plan.after(Noqa.of_srcs(Plan.srcs_of(Plan.gots(Plan.inputs(world), world))), False{},
         Plan.grade(_, world, Plan.per_file.role(_, world, Plan.marks.run(W.paths.of(world), world,
@@ -291,7 +329,7 @@ def Laws.lint_is_cli(world, path, text, h, ht):
         fs => Plan.grade(_, world, fs))
       : List<&2, F.Graded>}
   q = Equal.sym(List<&2, String>, W.paths.of(world), [path], h)
-  %q : {Server.pub.lint(path, text, Plan.texts.at(Server.pub.cands(W.cwd.of(world), path), world),
+  %q : {pub.lint.all(path, text, Plan.texts.at(Server.pub.cands(W.cwd.of(world), path), world),
       Server.pub.marks(world))
     == Plan.after(Noqa.of_srcs(Plan.srcs_of(Plan.gots(Plan.sources(Plan.files.named(_, world)), world))), False{},
       Plan.grade(Plan.confs.at(Plan.conf.dirs(Plan.sources(Plan.files.named(_, world))), world), world,

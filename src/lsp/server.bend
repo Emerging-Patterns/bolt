@@ -240,7 +240,7 @@ def pub.note(c: Enc.Cols, uri: String, ds: List<&2, Rep.Diag>, gs: List<&2, Find
 def pub.cands(cwd: String, path: String) -> List<&2, String>:
   Config.chain(Config.home(cwd, Config.dir_of(path)))
 
-# the linter's findings on the text the editor shows, each rule told the
+# the linter's findings on the text the editor shows, each rule that is on told the
 # file's role among the marks, at the levels the nearest bolt.bend read gives
 # them, less what the text's noqa comments
 # silence, then the `noqa` rule's, which judges no project rule's code (the
@@ -255,7 +255,7 @@ def pub.lint(
   +cfg = Config.nearest(rs)
   Bool.pick(List<&2, Finding.Graded>, Plan.is_config(path), [],
     Plan.after([Noqa.file(path, Lex.tokens(text))], False{},
-      Lint.graded(cfg, Lint.on.role(cfg, Role.of(ms, path), Src.of(path, text))), fs => Lint.graded(cfg, fs)))
+      Lint.graded(cfg, Lint.on.role.live(cfg, Role.of(ms, path), Src.of(path, text))), fs => Lint.graded(cfg, fs)))
 
 # the role marks `bolt <path>` reads from a World: the imports of every file
 # of the tree (Plan.graph), each file read for its imports alone
