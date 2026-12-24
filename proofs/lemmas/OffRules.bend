@@ -13,6 +13,7 @@ import ../../src/syntax/outline.bend as Outline
 import ../../src/lint/world.bend as W
 import ../../src/lint/plan.bend as Plan
 import ../../laws/OffRulesAreNotRun.bend as L1
+import ./ReplyIndex.bend as M1
 
 # Off rules (laws/OffRulesAreNotRun.bend). A table entry's findings are
 # named for its rule, so when the rule is off grading drops every one of
@@ -441,6 +442,11 @@ def L1.final_live(world):
   +gs = Plan.gots(Plan.inputs(world), world)
   +s = Plan.srcs_of(gs)
   +cs = Plan.confs(world)
+  %Equal.sym(List<&2, Plan.Got>, Plan.gots.ix(Plan.inputs(world), W.ix.world(world)), gs,
+      M1.ri.gots(Plan.inputs(world), world)) :
+    {Plan.after(Noqa.of_srcs(Plan.srcs_of(_)), List.is_empty(&2, String, W.paths.of(world)),
+      Plan.grade(cs, world, Plan.found.live(cs, world, _, Plan.srcs_of(_))), fs => Plan.grade(cs, world, fs))
+      == Plan.final(world) : List<&2, F.Graded>}
   Equal.cong(List<&2, F.Graded>, List<&2, F.Graded>,
     z => Plan.after(Noqa.of_srcs(s), List.is_empty(&2, String, W.paths.of(world)), z,
       fs => Plan.grade(cs, world, fs)),

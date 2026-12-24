@@ -304,3 +304,11 @@ def answer.ix(ix: Ix, +ask: Ask) -> Maybe<&2, Answer>:
 # a file's text, read off the index: text's
 def text.ix(ix: Ix, path: String) -> Maybe<&2, String>:
   text.got(answer.ix(ix, Contents{path}))
+
+# a directory's entries, read off the index: listing's
+def listing.ix(ix: Ix, dir: String) -> List<&2, String>:
+  listing.got(answer.ix(ix, Entries{dir}))
+
+# could the directory not be listed, read off the index: refused's
+def refused.ix(ix: Ix, dir: String) -> Bool:
+  refused.got(answer.ix(ix, Entries{dir}))

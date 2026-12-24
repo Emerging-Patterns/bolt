@@ -4,6 +4,7 @@ import ../src/lint/world.bend as W
 import ../src/lint/plan.bend as Plan
 import ../laws/ScopePackageRootsFound.bend as Laws
 import ./lemmas/PackageRootLookup.bend as M1
+import ./lemmas/WalkReadsIndex.bend as M2
 
 # the planner's search of a listing for main.bend is the spec's
 law pk.has:
@@ -52,7 +53,9 @@ def Laws.roots_named(world, p, rest, h):
 def Laws.roots_whole(world, h):
   e = Equal.sym(List<&2, String>, W.paths.of(world), [], h)
   %e : {Plan.roots.named(_, world) == Laws.main_dirs(world, Plan.walk.read(Plan.tree(world))) : List<&2, String>}
-  pk.of(Plan.walk.read(Plan.tree(world)), world)
+  +ds = Plan.walk.read(Plan.tree(world))
+  Equal.trans(List<&2, String>, Plan.roots.of.ix(ds, W.ix.world(world)), Plan.roots.of(ds, world),
+    Laws.main_dirs(world, ds), M2.wr.roots(ds, world), pk.of(ds, world))
 
 def Laws.ups_nearest_first(_s, _rest):
   {==}

@@ -257,7 +257,7 @@ def lk.pick(paths, _world, _s):
       {==}
 
 def Laws.final_lean(world):
-  +gs = Plan.gots(Plan.inputs(world), world)
+  +gs = Plan.gots.ix(Plan.inputs(world), W.ix.world(world))
   +s = Plan.srcs_of(gs)
   +cs = Plan.confs(world)
   +ps = W.paths.of(world)
