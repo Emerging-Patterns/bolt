@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.0](https://github.com/Emerging-Patterns/bolt/compare/v1.77.0...v1.78.0) (2026-12-24)
+
+
+### Performance Improvements
+
+* **role:** find a file's imports without lexing it ([#442](https://github.com/Emerging-Patterns/bolt/issues/442)) ([9ac25bc](https://github.com/Emerging-Patterns/bolt/commit/9ac25bc829335551fc55fe76659a7a64f8a59be7))
+
 ## [1.77.0](https://github.com/Emerging-Patterns/bolt/compare/v1.76.0...v1.77.0) (2026-12-24)
 
 
