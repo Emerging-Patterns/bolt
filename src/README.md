@@ -266,8 +266,9 @@ statement.
   documents, and a test (under `tests/`) is documented by its header and its
   check names.
 - `unused` — a name bound by a let, a do-bind, a lambda or as a parameter is
-  never used. A typed step `Unit <- m` (a capitalized or dotted name, then
-  `<-`) binds nothing: bend reads the name as the type m runs at. An array
+  never used. A typed step `Unit <- m` or `Result<..> <- m` (a type led by a
+  capitalized or dotted name, then `<-`, with no `:` before it) binds
+  nothing: bend reads it as the type m runs at. An array
   write `a[i] <- v` reads a (and every name in it) and keeps a's name, so it
   binds nothing either, and nor do writes chained in one term,
   `(a[i] <- v)[j] <- w`. A named rewrite `%h@e : P` reads e as the proof it
