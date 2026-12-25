@@ -86,6 +86,7 @@ import ./laws/RulesNamedInCodeTable.bend as RulesNamedInCodeTable
 import ./laws/BracketsPairUp.bend as BracketsPairUp
 import ./laws/BinderReadsBindingForms.bend as BinderReadsBindingForms
 import ./laws/BinderReadsLinesThatGoOn.bend as BinderReadsLinesThatGoOn
+import ./laws/BinderReadsOneLineCases.bend as BinderReadsOneLineCases
 import ./laws/BinderFindsPositions.bend as BinderFindsPositions
 import ./laws/OutlineLooksUpItems.bend as OutlineLooksUpItems
 import ./laws/LexerCutsTokens.bend as LexerCutsTokens

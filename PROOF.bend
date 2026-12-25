@@ -71,6 +71,7 @@ import ./proofs/RulesNamedInCodeTable.bend as PRulesNamedInCodeTable
 import ./proofs/BracketsPairUp.bend as PBracketsPairUp
 import ./proofs/BinderReadsBindingForms.bend as PBinderReadsBindingForms
 import ./proofs/BinderReadsLinesThatGoOn.bend as PBinderReadsLinesThatGoOn
+import ./proofs/BinderReadsOneLineCases.bend as PBinderReadsOneLineCases
 import ./proofs/BinderFindsPositions.bend as PBinderFindsPositions
 import ./proofs/OutlineLooksUpItems.bend as POutlineLooksUpItems
 import ./proofs/LexerCutsTokens.bend as PLexerCutsTokens
