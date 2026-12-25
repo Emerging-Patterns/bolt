@@ -14,41 +14,12 @@ import Base
 import ../src/syntax/bind.bend as Bind
 import ../src/syntax/lex.bend as Lex
 import ../src/syntax/tree.bend as Tree
-
-# a group's open bracket, unless it is empty: no one wrote that one
-def opened(tok: Lex.Tok) -> List<&2, Lex.Tok>:
-  match tok:
-    case Lex.Tok{_k, "", _l, _c}:
-      []
-    case other:
-      [other]
-
-# a group's close bracket, when it has one
-def closed(close: Maybe<&2, Lex.Tok>) -> List<&2, Lex.Tok>:
-  match close:
-    case Some{tok}:
-      [tok]
-    case None{}:
-      []
-
-# the tokens of a tree, in order
-def written(n: Tree.Node) -> List<&2, Lex.Tok>:
-  match n:
-    case Tree.Leaf{tok}:
-      [tok]
-    case Tree.Group{open, kids, close}:
-      List.append(&2, Lex.Tok, opened(open), List.append(&2, Lex.Tok, written(kids), closed(close)))
-    case Tree.Stmt{_kind, kids, body}:
-      List.append(&2, Lex.Tok, written(kids), written(body))
-    case Tree.NNil{}:
-      []
-    case Tree.NCons{h, rest}:
-      List.append(&2, Lex.Tok, written(h), written(rest))
+import ./defs/ChainTokens.bend as D1
 
 # LAW: the tree the binder walks holds the same tokens in the same order
 law scoped_keeps_tokens:
   for +root: Tree.Node
-  {written(Bind.scoped(root)) == written(root) : List<&2, Lex.Tok>}
+  {D1.written(Bind.scoped(root)) == D1.written(root) : List<&2, Lex.Tok>}
 
 # LAW: a node that starts a binding form is put, with the nodes up to the
 # comma after it, in a group, the comma and what follows outside
