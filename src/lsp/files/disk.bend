@@ -12,7 +12,7 @@ import ../../walk/disk.bend as WalkDisk
 def whole.end(file: File, acc: List<&2, String>) -> IO(Maybe<&2, String>):
   do IO<Maybe<&2, String>>:
     File.close(file)
-    return Some{String.join(List.reverse(&2, String, acc), "")}
+    return Some{String.concat(List.reverse(&2, String, acc))}
 
 # a file that cannot be read to its end has no text; the file closed
 def whole.fail(file: File) -> IO(Maybe<&2, String>):

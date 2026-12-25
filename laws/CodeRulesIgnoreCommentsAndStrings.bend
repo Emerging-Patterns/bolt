@@ -1,7 +1,8 @@
 # For every rule whose pattern is code (all but `escape`, `strings`, `space`,
 # `foreign`, `noqa`, `rewalk`, `underflow`, which prints an operand as it
-# stands, `unpack`, which does so with the value a match is on, and `prefix`
-# and `blank`, which read a string literal's length and whether it is `""`:
+# stands, `unpack`, which does so with the value a match is on, `synonym`,
+# which reads whether a call's last argument is `""`, and `prefix` and
+# `blank`, which read a string literal's length and whether it is `""`:
 # laws/InertPrefix.bend and laws/InertBlank.bend say what they ignore),
 # changing the contents of a comment or string literal does not change the
 # findings.

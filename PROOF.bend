@@ -26,6 +26,7 @@ import ./proofs/NumeralReportsConvertedLiterals.bend as PNumeralReportsConverted
 import ./proofs/GlyphReportsNumberedChars.bend as PGlyphReportsNumberedChars
 import ./proofs/RebindReportsReturnedSteps.bend as PRebindReportsReturnedSteps
 import ./proofs/LonghandReportsSpelledOutLines.bend as PLonghandReportsSpelledOutLines
+import ./proofs/SynonymReportsNamedStringCalls.bend as PSynonymReportsNamedStringCalls
 import ./proofs/UnderflowReportsLateChecks.bend as PUnderflowReportsLateChecks
 import ./proofs/UnpackReportsStackedMatches.bend as PUnpackReportsStackedMatches
 import ./proofs/ProgramReportsOwnNameAsArgument.bend as PProgramReportsOwnNameAsArgument

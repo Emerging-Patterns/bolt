@@ -159,7 +159,7 @@ def skip(toks: List<&2, Lex.Tok>, sk: Skip, +acc: List<&2, String>) -> Maybe<&2,
     case Con{Lex.Tok{+k, +t, l, c}, rest}:
       match sk:
         case SComma{}:
-          Some{Arg{String.join(List.reverse(&2, String, acc), ""), Lex.Tok{k, t, l, c} <> rest}}
+          Some{Arg{String.concat(List.reverse(&2, String, acc)), Lex.Tok{k, t, l, c} <> rest}}
         case SClose{}:
           None{}
         case SGo{d}:
