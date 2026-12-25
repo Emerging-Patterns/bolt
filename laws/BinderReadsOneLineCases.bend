@@ -8,8 +8,9 @@
 # the word after the `<-` was bound to nothing, and so was the y of a body
 # `y => f(y)` or `@y: A -> B(y)`. Before the binder walks a tree
 # (read_joined, laws/BinderReadsLinesThatGoOn.bend), what follows a case's
-# first `:` on its line is made a statement under the case, of the kind the
-# tree gives a line of those tokens. No token is lost, added or moved.
+# first `:` on its line is made a statement under the case: a let when the tree
+# reads a line of those tokens as one, else a term. No token is lost, added
+# or moved.
 #
 # Internal behavior of src/syntax/bind.bend, not interface.
 import Base
@@ -39,6 +40,14 @@ def patterns(n: Tree.Node) -> Bool:
       True{}
     case Tree.NCons{h, rest}:
       Bool.and(other(h), patterns(rest))
+    case _other:
+      False{}
+
+# is the statement a let?
+def is_let(k: Tree.StmtKind) -> Bool:
+  match k:
+    case Tree.SLet{}:
+      True{}
     case _other:
       False{}
 
@@ -77,8 +86,15 @@ law body_goes_under:
   for e: {patterns(pats) == True{} : Bool}
   {Bind.inlined.stmt(Tree.SCase{}, Bind.scopes.join(pats, Tree.NCons{colon(t, l, c), Tree.NCons{h, more}}), body)
     == Tree.Stmt{Tree.SCase{}, Bind.scopes.join(pats, Tree.NCons{colon(t, l, c), Tree.NNil{}}),
-      Tree.NCons{Tree.Stmt{Tree.classify(Tree.NCons{h, more}), Tree.NCons{h, more}, body}, Tree.NNil{}}}
+      Tree.NCons{Tree.Stmt{Bind.inlined.kind(Tree.classify(Tree.NCons{h, more})), Tree.NCons{h, more}, body},
+        Tree.NNil{}}}
     : Tree.Node}
+
+# LAW: that statement is a let when the tree reads such a line as one, and a
+# term when not
+law let_or_term:
+  for k: Tree.StmtKind
+  {Bind.inlined.kind(k) == Bool.pick(Tree.StmtKind, is_let(k), Tree.SLet{}, Tree.STerm{}) : Tree.StmtKind}
 
 # LAW: a case whose line ends at its `:` stands as it is
 law body_below:

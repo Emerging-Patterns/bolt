@@ -1351,13 +1351,23 @@ def halves(kids: Tree.Node) -> Halves:
     case other:
       Halves{other, Tree.NNil{}}
 
+# what a case's body is as a statement: a let when the tree reads a line of
+# those tokens as one, else a term. No body is a def, so the `@` a def's
+# attribute starts with (`@unsafe`) is none here
+def inlined.kind(k: Tree.StmtKind) -> Tree.StmtKind:
+  match k:
+    case Tree.SLet{}:
+      Tree.SLet{}
+    case _other:
+      Tree.STerm{}
+
 # a case with what is past its `:` as a statement under it, and the lines
 # under the case under that
 def inlined.case(kids: Tree.Node, body: Tree.Node, ct: Halves) -> Tree.Node:
   match ct:
     case Halves{head, Tree.NCons{+h, +t}}:
       Tree.Stmt{Tree.SCase{}, head,
-        Tree.NCons{Tree.Stmt{Tree.classify(Tree.NCons{h, t}), Tree.NCons{h, t}, body}, Tree.NNil{}}}
+        Tree.NCons{Tree.Stmt{inlined.kind(Tree.classify(Tree.NCons{h, t})), Tree.NCons{h, t}, body}, Tree.NNil{}}}
     case _whole:
       Tree.Stmt{Tree.SCase{}, kids, body}
 

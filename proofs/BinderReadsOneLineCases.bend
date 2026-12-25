@@ -448,6 +448,25 @@ def Laws.body_goes_under(pats, t, l, c, h, more, body, e):
   Equal.cong(Bind.Halves, Tree.Node, z => Bind.inlined.case(kids, body, z), Bind.halves(kids),
     Bind.Halves{line(pats, t, l, c, Tree.NNil{}), tail}, cut_after_patterns(pats, t, l, c, tail, e))
 
+def Laws.let_or_term(k):
+  match k:
+    case Tree.SDef{}:
+      {==}
+    case Tree.SType{}:
+      {==}
+    case Tree.SLaw{}:
+      {==}
+    case Tree.SImport{}:
+      {==}
+    case Tree.SCase{}:
+      {==}
+    case Tree.SFor{}:
+      {==}
+    case Tree.SLet{}:
+      {==}
+    case Tree.STerm{}:
+      {==}
+
 def Laws.body_below(pats, t, l, c, body, e):
   +kids = line(pats, t, l, c, Tree.NNil{})
   Equal.cong(Bind.Halves, Tree.Node, z => Bind.inlined.case(kids, body, z), Bind.halves(kids),
