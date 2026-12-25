@@ -51,6 +51,7 @@ import ./rules/style/negate.bend as Negate
 import ./rules/style/numeral.bend as Numeral
 import ./rules/style/glyph.bend as Glyph
 import ./rules/style/rebind.bend as Rebind
+import ./rules/style/unpack.bend as Unpack
 import ./rules/style/longhand.bend as Longhand
 import ./rules/correctness/escape.bend as Escape
 import ./rules/correctness/underflow.bend as Underflow
@@ -104,6 +105,7 @@ type Which is Data:
   WNumeral{}
   WGlyph{}
   WRebind{}
+  WUnpack{}
   WLonghand{}
   WEscape{}
   WUnderflow{}
@@ -179,6 +181,8 @@ def on.run(w: Which, +role: Role.Role, +src: Src.Src) -> List<&2, F.Finding>:
       Glyph.check.role(role, src)
     case WRebind{}:
       Rebind.check.role(role, src)
+    case WUnpack{}:
+      Role.skip(role, _u => Unpack.check(src))
     case WLonghand{}:
       Longhand.check.role(role, src)
     case WEscape{}:
@@ -238,6 +242,7 @@ def on.plain() -> List<&2, Run>:
     Run{"numeral", WNumeral{}},
     Run{"glyph", WGlyph{}},
     Run{"rebind", WRebind{}},
+    Run{"unpack", WUnpack{}},
     Run{"longhand", WLonghand{}},
     Run{"escape", WEscape{}},
     Run{"underflow", WUnderflow{}},

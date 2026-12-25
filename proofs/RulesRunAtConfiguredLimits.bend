@@ -96,6 +96,8 @@ def tune.none(w, _sets):
       {==}
     case Rules.WRebind{}:
       {==}
+    case Rules.WUnpack{}:
+      {==}
     case Rules.WLonghand{}:
       {==}
     case Rules.WEscape{}:
