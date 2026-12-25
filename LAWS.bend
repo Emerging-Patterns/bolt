@@ -40,6 +40,7 @@ import ./laws/NegateReportsNegatedComparisons.bend as NegateReportsNegatedCompar
 import ./laws/NumeralReportsConvertedLiterals.bend as NumeralReportsConvertedLiterals
 import ./laws/GlyphReportsNumberedChars.bend as GlyphReportsNumberedChars
 import ./laws/RebindReportsReturnedSteps.bend as RebindReportsReturnedSteps
+import ./laws/LonghandReportsSpelledOutLines.bend as LonghandReportsSpelledOutLines
 import ./laws/ProgramReportsOwnNameAsArgument.bend as ProgramReportsOwnNameAsArgument
 import ./laws/RenameKeepsMeanings.bend as RenameKeepsMeanings
 import ./laws/LambdaScopeEndsAtComma.bend as LambdaScopeEndsAtComma
