@@ -1326,6 +1326,69 @@ def joined(n: Tree.Node) -> Tree.Node:
     case other:
       other
 
+# a case's body on its own line
+# -----------------------------
+# `case P{a}: body` is one statement in the tree, its body the last tokens of
+# the line. Before the walk that body is made a statement under the case, as
+# if it were written on the line below (laws/BinderReadsOneLineCases.bend).
+
+# a case's line cut after its first `:`: up to it, and past it
+type Halves is Data:
+  Halves{head: Tree.Node, tail: Tree.Node}
+
+# a node before the first half
+def halves.onto(h: Tree.Node, ct: Halves) -> Halves:
+  Halves{head, tail} = ct
+  Halves{Tree.NCons{h, head}, tail}
+
+# a line cut after its first `:`; nothing is past it when there is none
+def halves(kids: Tree.Node) -> Halves:
+  match kids:
+    case Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TColon{}, t, l, c}}, rest}:
+      Halves{Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TColon{}, t, l, c}}, Tree.NNil{}}, rest}
+    case Tree.NCons{h, rest}:
+      halves.onto(h, halves(rest))
+    case other:
+      Halves{other, Tree.NNil{}}
+
+# what a case's body is as a statement: a let when the tree reads a line of
+# those tokens as one, else a term. No body is a def, so the `@` a def's
+# attribute starts with (`@unsafe`) is none here
+def inlined.kind(k: Tree.StmtKind) -> Tree.StmtKind:
+  match k:
+    case Tree.SLet{}:
+      Tree.SLet{}
+    case _other:
+      Tree.STerm{}
+
+# a case with what is past its `:` as a statement under it, and the lines
+# under the case under that
+def inlined.case(kids: Tree.Node, body: Tree.Node, ct: Halves) -> Tree.Node:
+  match ct:
+    case Halves{head, Tree.NCons{+h, +t}}:
+      Tree.Stmt{Tree.SCase{}, head,
+        Tree.NCons{Tree.Stmt{inlined.kind(Tree.classify(Tree.NCons{h, t})), Tree.NCons{h, t}, body}, Tree.NNil{}}}
+    case _whole:
+      Tree.Stmt{Tree.SCase{}, kids, body}
+
+# a statement with its own line's body under it, when it is a case
+def inlined.stmt(sk: Tree.StmtKind, +kids: Tree.Node, body: Tree.Node) -> Tree.Node:
+  match sk:
+    case Tree.SCase{}:
+      inlined.case(kids, body, halves(kids))
+    case other:
+      Tree.Stmt{other, kids, body}
+
+# a tree with the body on each case's own line made a statement under it
+def inlined(n: Tree.Node) -> Tree.Node:
+  match n:
+    case Tree.NCons{Tree.Stmt{sk, kids, body}, rest}:
+      Tree.NCons{inlined.stmt(sk, kids, inlined(body)), inlined(rest)}
+    case Tree.NCons{h, rest}:
+      Tree.NCons{h, inlined(rest)}
+    case other:
+      other
+
 # putting it together
 # -------------------
 
@@ -1337,8 +1400,8 @@ def finish(o: Out, lines: List<&2, String>) -> Bound:
 # the binding structure of a parsed source
 def of_tree(+root: Tree.Node, lines: List<&2, String>) -> Bound:
   finish(
-    out_of(walk(scoped(joined(root)), MBlock{}, [], names_of(items(root, []), aliases(root, [])), Out{[], [], []})),
-    lines)
+    out_of(walk(scoped(inlined(joined(root))), MBlock{}, [], names_of(items(root, []), aliases(root, [])),
+      Out{[], [], []})), lines)
 
 # the binding structure of a source
 def bound(+source: String) -> Bound:

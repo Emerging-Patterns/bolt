@@ -29,12 +29,13 @@ import ./defs/TokenKinds.bend as D2
 def before(k: Tree.StmtKind, kids: Tree.Node, body: Tree.Node, rest: Tree.Node) -> Tree.Node:
   Tree.NCons{Tree.Stmt{k, kids, body}, rest}
 
-# LAW: the binder makes such lines one before it walks a tree
+# LAW: the binder makes such lines one before it walks a tree, and then puts
+# each case's one-line body under it (laws/BinderReadsOneLineCases.bend)
 law read_joined:
   for +root: Tree.Node
   for lines: List<&2, String>
   {Bind.of_tree(root, lines)
-    == Bind.finish(Bind.out_of(Bind.walk(Bind.scoped(Bind.joined(root)), Bind.MBlock{}, [],
+    == Bind.finish(Bind.out_of(Bind.walk(Bind.scoped(Bind.inlined(Bind.joined(root))), Bind.MBlock{}, [],
       Bind.names_of(Bind.items(root, []), Bind.aliases(root, [])), Bind.Out{[], [], []})), lines) : Bind.Bound}
 
 # LAW: the tree so made holds the same tokens in the same order
