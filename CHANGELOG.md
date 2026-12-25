@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.82.0](https://github.com/Emerging-Patterns/bolt/compare/v1.81.0...v1.82.0) (2026-12-25)
+
+
+### Features
+
+* **rules:** unpack (S016), a stack of matches with one arm ([#455](https://github.com/Emerging-Patterns/bolt/issues/455)) ([0a9bca9](https://github.com/Emerging-Patterns/bolt/commit/0a9bca90876234853488d1041e8944c3e0396204))
+
 ## [1.81.0](https://github.com/Emerging-Patterns/bolt/compare/v1.80.0...v1.81.0) (2026-12-25)
 
 
