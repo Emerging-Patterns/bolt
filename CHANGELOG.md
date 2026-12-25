@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.83.0](https://github.com/Emerging-Patterns/bolt/compare/v1.82.0...v1.83.0) (2026-12-25)
+
+
+### Features
+
+* **rules:** synonym (S018), a String call that Base has a shorter name for ([#458](https://github.com/Emerging-Patterns/bolt/issues/458)) ([a618e9b](https://github.com/Emerging-Patterns/bolt/commit/a618e9b83aa39272cbb233ebe994b34342c59ba0))
+
 ## [1.82.0](https://github.com/Emerging-Patterns/bolt/compare/v1.81.0...v1.82.0) (2026-12-25)
 
 
