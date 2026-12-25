@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.86.0](https://github.com/Emerging-Patterns/bolt/compare/v1.85.0...v1.86.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **syntax:** a one-line case body binds and sees names as one below does ([#464](https://github.com/Emerging-Patterns/bolt/issues/464)) ([92f53fa](https://github.com/Emerging-Patterns/bolt/commit/92f53faeb8d014e32c6ec7d5fe943fbcfd5a61b8))
+
 ## [1.85.0](https://github.com/Emerging-Patterns/bolt/compare/v1.84.0...v1.85.0) (2026-12-25)
 
 
