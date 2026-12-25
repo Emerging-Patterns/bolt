@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.0](https://github.com/Emerging-Patterns/bolt/compare/v1.87.0...v1.88.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **syntax:** a step at a longer type, `Result<..> <- m`, binds nothing ([#468](https://github.com/Emerging-Patterns/bolt/issues/468)) ([d863c43](https://github.com/Emerging-Patterns/bolt/commit/d863c4323b51c4c1e91f174f93194da30f6283de))
+
 ## [1.87.0](https://github.com/Emerging-Patterns/bolt/compare/v1.86.0...v1.87.0) (2026-12-25)
 
 
