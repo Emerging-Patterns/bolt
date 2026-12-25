@@ -712,3 +712,6 @@ def Laws.role_underflow_exempt(r, e, path, _text, _toks, tree, _bound, _items):
   Equal.cong(Bool, List<&2, F.Finding>,
     z => Lazy.stop(List<&2, F.Finding>, z, [], _u => Underflow.over(Calls.defs(tree), path)),
     Role.is_law_file(r), True{}, e)
+
+def Laws.no_def_no_finding(_path):
+  {==}

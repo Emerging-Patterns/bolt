@@ -745,3 +745,8 @@ law role_underflow_exempt:
   for +bound: Bind.Bound
   for +items: List<&2, Outline.Item>
   {Underflow.check.role(r, Src.Src{path, text, toks, tree, bound, items}) == Nil{} : List<&2, F.Finding>}
+
+# LAW: after the last def there is nothing more to find
+law no_def_no_finding:
+  for path: String
+  {Underflow.over(Nil{}, path) == Nil{} : List<&2, F.Finding>}
