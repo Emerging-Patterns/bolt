@@ -335,14 +335,38 @@ def arrow(rest: Node) -> Bool:
     case other:
       arrow.named(other)
 
-# is the statement a typed step: a capitalized or dotted name, then `<-`?
-# bend reads the name as the type the step runs at, so it binds nothing
+# does a `<-` come before any `:` or `=`?
+def typed_step.steps(kids: Node) -> Bool:
+  match kids:
+    case NCons{Leaf{Lex.Tok{Lex.TBind{}, _t, _l, _c}}, _r}:
+      True{}
+    case NCons{Leaf{Lex.Tok{Lex.TColon{}, _t, _l, _c}}, _r}:
+      False{}
+    case NCons{Leaf{Lex.Tok{Lex.TEq{}, _t, _l, _c}}, _r}:
+      False{}
+    case NCons{_h, rest}:
+      typed_step.steps(rest)
+    case _other:
+      False{}
+
+# and is what follows a leading name the rest of a type, not the fields of a
+# constructor, `P{a, b} <- m`?
+def typed_step.rest(kids: Node) -> Bool:
+  match kids:
+    case NCons{Group{Lex.Tok{_k, t, _l, _c}, _g, _z}, rest}:
+      Bool.and(Bool.not(String.eq(t, "{")), typed_step.steps(rest))
+    case other:
+      typed_step.steps(other)
+
+# is the statement a typed step: a type led by a capitalized or dotted name,
+# `Unit` or `Result<..>`, then `<-`, with no `:` or `=` before it? bend runs
+# the step at that type, so it binds nothing
 def typed_step(kids: Node) -> Bool:
   match kids:
-    case NCons{Leaf{Lex.Tok{Lex.TUpper{}, _t, _l, _c}}, NCons{Leaf{Lex.Tok{Lex.TBind{}, _bt, _bl, _bc}}, _r}}:
-      True{}
-    case NCons{Leaf{Lex.Tok{Lex.TDotted{}, _t, _l, _c}}, NCons{Leaf{Lex.Tok{Lex.TBind{}, _bt, _bl, _bc}}, _r}}:
-      True{}
+    case NCons{Leaf{Lex.Tok{Lex.TUpper{}, _t, _l, _c}}, rest}:
+      typed_step.rest(rest)
+    case NCons{Leaf{Lex.Tok{Lex.TDotted{}, _t, _l, _c}}, rest}:
+      typed_step.rest(rest)
     case _other:
       False{}
 
