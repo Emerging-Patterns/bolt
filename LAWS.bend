@@ -184,6 +184,7 @@ import ./laws/TypedStepBindsNothing.bend as TypedStepBindsNothing
 import ./laws/ArrayWriteReadsItsArray.bend as ArrayWriteReadsItsArray
 import ./laws/AttributeDef.bend as AttributeDef
 import ./laws/BinderResolvesInnermostFirst.bend as BinderResolvesInnermostFirst
+import ./laws/BinderTypesSeeOuterNames.bend as BinderTypesSeeOuterNames
 import ./laws/BinderIndexFindsItems.bend as BinderIndexFindsItems
 import ./laws/DocFlagsAnswerAsLines.bend as DocFlagsAnswerAsLines
 import ./laws/LexPositionsAreZeroBased.bend as LexPositionsAreZeroBased

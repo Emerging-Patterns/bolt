@@ -9,7 +9,8 @@
 #
 # for the c and the d of the case's body. Before the binder walks a tree, the
 # lines of one such statement are made one: a term whose line ends in `->` or
-# `&` with the term after it, and a case that holds no `:` with the lines
+# `&` with the term after it, a `for` whose line does with the term under it,
+# and a case that holds no `:` with the lines
 # after it through the first that does. No token is lost, added or moved, so
 # whatever the lines are, the binder reads the same source.
 #
@@ -76,6 +77,26 @@ law term_ends:
   for e: {Bind.joined.open(Bind.plan.last(kids)) == False{} : Bool}
   {Bind.joined.stmt(Tree.STerm{}, kids, body, rest) == before(Tree.STerm{}, kids, body, rest) : Tree.Node}
 
+# LAW: a `for` that ends so is one with the term under it; what is under that
+# line, and then what follows it, is under the `for`
+law for_goes_on:
+  for +kids: Tree.Node
+  for +line: Tree.Node
+  for +below: Tree.Node
+  for +more: Tree.Node
+  for +rest: Tree.Node
+  for e: {Bind.joined.open(Bind.plan.last(kids)) == True{} : Bool}
+  {Bind.joined.stmt(Tree.SFor{}, kids, before(Tree.STerm{}, line, below, more), rest)
+    == before(Tree.SFor{}, Bind.scopes.join(kids, line), Bind.scopes.join(below, more), rest) : Tree.Node}
+
+# LAW: a `for` that does not stands alone
+law for_ends:
+  for +kids: Tree.Node
+  for +body: Tree.Node
+  for +rest: Tree.Node
+  for e: {Bind.joined.open(Bind.plan.last(kids)) == False{} : Bool}
+  {Bind.joined.stmt(Tree.SFor{}, kids, body, rest) == before(Tree.SFor{}, kids, body, rest) : Tree.Node}
+
 # LAW: a case that holds its `:` stands alone
 law case_ends:
   for +kids: Tree.Node
@@ -126,12 +147,14 @@ law case_unfinished:
   for e1: {Maybe.is_none(&2, Bind.More, Bind.joined.pats(rest)) == True{} : Bool}
   {Bind.joined.stmt(Tree.SCase{}, kids, Tree.NNil{}, rest) == before(Tree.SCase{}, kids, Tree.NNil{}, rest) : Tree.Node}
 
-# the statements that are neither a term nor a case. Law vocabulary
+# the statements that are no term, `for` or case. Law vocabulary
 def whole(k: Tree.StmtKind) -> Bool:
   match k:
     case Tree.STerm{}:
       False{}
     case Tree.SCase{}:
+      False{}
+    case Tree.SFor{}:
       False{}
     case _other:
       True{}

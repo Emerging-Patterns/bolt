@@ -169,6 +169,7 @@ import ./proofs/TypedStepBindsNothing.bend as PTypedStepBindsNothing
 import ./proofs/ArrayWriteReadsItsArray.bend as PArrayWriteReadsItsArray
 import ./proofs/AttributeDef.bend as PAttributeDef
 import ./proofs/BinderResolvesInnermostFirst.bend as PBinderResolvesInnermostFirst
+import ./proofs/BinderTypesSeeOuterNames.bend as PBinderTypesSeeOuterNames
 import ./proofs/BinderIndexFindsItems.bend as PBinderIndexFindsItems
 import ./proofs/DocFlagsAnswerAsLines.bend as PDocFlagsAnswerAsLines
 import ./proofs/LexPositionsAreZeroBased.bend as PLexPositionsAreZeroBased
