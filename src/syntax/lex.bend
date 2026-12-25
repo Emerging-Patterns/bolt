@@ -74,6 +74,7 @@ type Class is Data:
   CSpace{}
   CNewline{}
   COp{}
+  CAt{}
   CColon{}
   COpen{}
   CClose{}
@@ -111,6 +112,7 @@ def classify.go(+x: U32, other: Class) -> Class:
   Bool.pick(Class, U32.is_eq(x, 9), CSpace{},  # '\t'
   Bool.pick(Class, U32.is_eq(x, 13), CSpace{},  # '\r'
   Bool.pick(Class, U32.is_eq(x, 10), CNewline{},  # '\n'
+  Bool.pick(Class, U32.is_eq(x, 64), CAt{},  # '@'
   Bool.pick(Class, U32.is_eq(x, 58), CColon{},  # ':'
   Bool.pick(Class, U32.is_eq(x, 44), CComma{},  # ','
   Bool.pick(Class, U32.is_eq(x, 40), COpen{},  # '('
@@ -120,7 +122,7 @@ def classify.go(+x: U32, other: Class) -> Class:
   Bool.pick(Class, U32.is_eq(x, 93), CClose{},  # ']'
   Bool.pick(Class, U32.is_eq(x, 125), CClose{},  # '}'
   Bool.pick(Class, U32.is_eq(x, 95), CAlpha{},  # '_'
-    other))))))))))))))))))
+    other)))))))))))))))))))
 
 # a char's class
 def classify(+c: Char) -> Class:
@@ -128,7 +130,8 @@ def classify(+c: Char) -> Class:
     Bool.pick(Class, Char.is_digit(c), CDigit{}, COp{}))
   classify.go(Char.to_u32(c), other)
 
-# does a char of this class continue the token the machine is inside of?
+# does a char of this class continue the token the machine is inside of? An
+# `@` continues no operator: `->@x:` is `->`, then the binder mark
 def continues(mm: Mode, cls: Class) -> Bool:
   match mm cls:
     case Fresh{} c:
@@ -204,6 +207,8 @@ def begin.mode(cls: Class) -> Mode:
     case CSpace{}:
       InSpace{}
     case COp{}:
+      InOp{}
+    case CAt{}:
       InOp{}
     case CDot{}:
       InOp{}

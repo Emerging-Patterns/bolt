@@ -28,6 +28,8 @@ def Laws.continues_by_mode_and_class(m, cls):
           {==}
         case Lex.COp{}:
           {==}
+        case Lex.CAt{}:
+          {==}
         case Lex.CColon{}:
           {==}
         case Lex.COpen{}:
@@ -57,6 +59,8 @@ def Laws.continues_by_mode_and_class(m, cls):
         case Lex.CNewline{}:
           {==}
         case Lex.COp{}:
+          {==}
+        case Lex.CAt{}:
           {==}
         case Lex.CColon{}:
           {==}
@@ -88,6 +92,8 @@ def Laws.continues_by_mode_and_class(m, cls):
           {==}
         case Lex.COp{}:
           {==}
+        case Lex.CAt{}:
+          {==}
         case Lex.CColon{}:
           {==}
         case Lex.COpen{}:
@@ -117,6 +123,8 @@ def Laws.continues_by_mode_and_class(m, cls):
         case Lex.CNewline{}:
           {==}
         case Lex.COp{}:
+          {==}
+        case Lex.CAt{}:
           {==}
         case Lex.CColon{}:
           {==}
@@ -148,6 +156,8 @@ def Laws.continues_by_mode_and_class(m, cls):
           {==}
         case Lex.COp{}:
           {==}
+        case Lex.CAt{}:
+          {==}
         case Lex.CColon{}:
           {==}
         case Lex.COpen{}:
@@ -177,6 +187,8 @@ def Laws.continues_by_mode_and_class(m, cls):
         case Lex.CNewline{}:
           {==}
         case Lex.COp{}:
+          {==}
+        case Lex.CAt{}:
           {==}
         case Lex.CColon{}:
           {==}
@@ -208,6 +220,8 @@ def Laws.continues_by_mode_and_class(m, cls):
           {==}
         case Lex.COp{}:
           {==}
+        case Lex.CAt{}:
+          {==}
         case Lex.CColon{}:
           {==}
         case Lex.COpen{}:
@@ -237,6 +251,8 @@ def Laws.continues_by_mode_and_class(m, cls):
         case Lex.CNewline{}:
           {==}
         case Lex.COp{}:
+          {==}
+        case Lex.CAt{}:
           {==}
         case Lex.CColon{}:
           {==}
@@ -268,6 +284,8 @@ def Laws.continues_by_mode_and_class(m, cls):
           {==}
         case Lex.COp{}:
           {==}
+        case Lex.CAt{}:
+          {==}
         case Lex.CColon{}:
           {==}
         case Lex.COpen{}:
@@ -298,6 +316,8 @@ def Laws.continues_by_mode_and_class(m, cls):
           {==}
         case Lex.COp{}:
           {==}
+        case Lex.CAt{}:
+          {==}
         case Lex.CColon{}:
           {==}
         case Lex.COpen{}:
@@ -306,6 +326,9 @@ def Laws.continues_by_mode_and_class(m, cls):
           {==}
         case Lex.CComma{}:
           {==}
+
+def Laws.at_starts_a_token(_kind, _line, _col, _sl, _sc, _buf, _toks):
+  {==}
 
 def Laws.operator_kind_by_text(_tt):
   {==}
