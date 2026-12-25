@@ -37,6 +37,7 @@ def table() -> List<&2, Entry>:
     Entry{"arms", "C005", "correctness"},
     Entry{"escape", "C006", "correctness"},
     Entry{"setting", "C011", "correctness"},
+    Entry{"underflow", "C012", "correctness"},
     Entry{"unused", "U001", "suspicious"},
     Entry{"eager", "U003", "suspicious"},
     Entry{"concat", "U004", "suspicious"},

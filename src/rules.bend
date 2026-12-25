@@ -53,6 +53,7 @@ import ./rules/style/glyph.bend as Glyph
 import ./rules/style/rebind.bend as Rebind
 import ./rules/style/longhand.bend as Longhand
 import ./rules/correctness/escape.bend as Escape
+import ./rules/correctness/underflow.bend as Underflow
 import ./rules/perf/strings.bend as Strings
 import ./rules/correctness/arms.bend as Arms
 import ./rules/pedantic/foreign.bend as Foreign
@@ -105,6 +106,7 @@ type Which is Data:
   WRebind{}
   WLonghand{}
   WEscape{}
+  WUnderflow{}
   WStrings{}
   WArms{}
   WCover{}
@@ -181,6 +183,8 @@ def on.run(w: Which, +role: Role.Role, +src: Src.Src) -> List<&2, F.Finding>:
       Longhand.check.role(role, src)
     case WEscape{}:
       Escape.check(src)
+    case WUnderflow{}:
+      Underflow.check.role(role, src)
     case WStrings{}:
       Strings.check(src)
     case WArms{}:
@@ -196,8 +200,9 @@ def on.run(w: Which, +role: Role.Role, +src: Src.Src) -> List<&2, F.Finding>:
     case WTranscong{}:
       Transcong.check(src)
 
-# every per-file rule's entry, in the order their findings come
-def on.table() -> List<&2, Run>:
+# the entries down to `depth`, the last rule that takes a limit: each limit is
+# its rule's own
+def on.limited() -> List<&2, Run>:
   [
     Run{"doc", WDoc{}},
     Run{"unused", WUnused{}},
@@ -207,7 +212,12 @@ def on.table() -> List<&2, Run>:
     Run{"reach", WReach{Reach.limit()}},
     Run{"arity", WSize{Size.DArity{}, Size.limit(Size.DArity{})}},
     Run{"length", WSize{Size.DLength{}, Size.limit(Size.DLength{})}},
-    Run{"depth", WSize{Size.DDepth{}, Size.limit(Size.DDepth{})}},
+    Run{"depth", WSize{Size.DDepth{}, Size.limit(Size.DDepth{})}}]
+
+# the entries after `depth`: no rule here takes a limit, so this is a list of
+# data, which `length` does not measure
+def on.plain() -> List<&2, Run>:
+  [
     Run{"pick", WPick{}},
     Run{"pick", WSearch{}},
     Run{"strict", WStrict{}},
@@ -230,6 +240,7 @@ def on.table() -> List<&2, Run>:
     Run{"rebind", WRebind{}},
     Run{"longhand", WLonghand{}},
     Run{"escape", WEscape{}},
+    Run{"underflow", WUnderflow{}},
     Run{"strings", WStrings{}},
     Run{"arms", WArms{}},
     Run{"arms", WCover{}},
@@ -237,6 +248,10 @@ def on.table() -> List<&2, Run>:
     Run{"fuel", WFuel{}},
     Run{"closed", WClosed{}},
     Run{"transcong", WTranscong{}}]
+
+# every per-file rule's entry, in the order their findings come
+def on.table() -> List<&2, Run>:
+  List.append(&2, Run, on.limited(), on.plain())
 
 # findings named for a rule: each one's `rule` is the slug, so a rule's
 # findings are its own by construction, as on.at makes them its file's
