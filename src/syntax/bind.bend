@@ -1218,6 +1218,114 @@ def scopes.cut(n: Tree.Node, +inside: Bool, +rw: Bool) -> Cut:
 def scoped(root: Tree.Node) -> Tree.Node:
   scopes.whole(scopes.cut(root, False{}, False{}))
 
+# lines that go on
+# ----------------
+# The tree makes a statement of each line outside a bracket, so a pattern or
+# an arrow type written over several lines is several statements, and what the
+# first of them binds is not bound in the next. Before the walk they are made
+# one (laws/BinderReadsLinesThatGoOn.bend): a term whose line ends in `->` or
+# `&` goes on to the term after it, and a case goes on until a line that
+# holds its `:`.
+
+# a token no term ends in: more of it is to come
+def joined.open(k: Lex.TokKind) -> Bool:
+  match k:
+    case Lex.TArrow{}:
+      True{}
+    case Lex.TAmp{}:
+      True{}
+    case _other:
+      False{}
+
+# a `:` among a line's own tokens?
+def joined.colon(kids: Tree.Node) -> Bool:
+  match kids:
+    case Tree.NCons{Tree.Leaf{Lex.Tok{Lex.TColon{}, _t, _l, _c}}, _r}:
+      True{}
+    case Tree.NCons{_h, rest}:
+      joined.colon(rest)
+    case _other:
+      False{}
+
+# the lines a case goes on to: their tokens, what is under the last of them,
+# and what follows it
+type More is Data:
+  More{kids: Tree.Node, body: Tree.Node, rest: Tree.Node}
+
+# a line before the ones found after it. One with lines of its own under it
+# is no pattern
+def joined.before(under: Tree.Node, kids: Tree.Node, found: Maybe<&2, More>) -> Maybe<&2, More>:
+  match under found:
+    case Tree.NNil{} Some{More{more, body, rest}}:
+      Some{More{scopes.join(kids, more), body, rest}}
+    case _under _found:
+      None{}
+
+# the lines a case goes on to, through the first that holds a `:`; none when
+# there is none, or something else comes before it
+def joined.pats(n: Tree.Node) -> Maybe<&2, More>:
+  match n:
+    case Tree.NCons{Tree.Stmt{Tree.STerm{}, +kids, +body}, +rest}:
+      Lazy.stop(Maybe<&2, More>, joined.colon(kids), Some{More{kids, body, rest}},
+        _u => joined.before(body, kids, joined.pats(rest)))
+    case _other:
+      None{}
+
+# a case with the lines under it that it goes on to; the ones left are its
+# body
+def joined.under(kids: Tree.Node, body: Tree.Node, rest: Tree.Node, found: Maybe<&2, More>) -> Tree.Node:
+  match found:
+    case None{}:
+      Tree.NCons{Tree.Stmt{Tree.SCase{}, kids, body}, rest}
+    case Some{More{more, below, left}}:
+      Tree.NCons{Tree.Stmt{Tree.SCase{}, scopes.join(kids, more), scopes.join(below, left)}, rest}
+
+# a case with the lines beside it that it goes on to
+def joined.beside(kids: Tree.Node, rest: Tree.Node, found: Maybe<&2, More>) -> Tree.Node:
+  match found:
+    case None{}:
+      Tree.NCons{Tree.Stmt{Tree.SCase{}, kids, Tree.NNil{}}, rest}
+    case Some{More{more, below, left}}:
+      Tree.NCons{Tree.Stmt{Tree.SCase{}, scopes.join(kids, more), below}, left}
+
+# a case with no `:` on its line, made one with the lines it goes on to
+def joined.case(kids: Tree.Node, +body: Tree.Node, +rest: Tree.Node) -> Tree.Node:
+  match body:
+    case Tree.NNil{}:
+      joined.beside(kids, rest, joined.pats(rest))
+    case _some:
+      joined.under(kids, body, rest, joined.pats(body))
+
+# a term whose line ends open, made one with the term after it
+def joined.term(kids: Tree.Node, body: Tree.Node, rest: Tree.Node) -> Tree.Node:
+  match body rest:
+    case Tree.NNil{} Tree.NCons{Tree.Stmt{Tree.STerm{}, more, below}, left}:
+      Tree.NCons{Tree.Stmt{Tree.STerm{}, scopes.join(kids, more), below}, left}
+    case under after:
+      Tree.NCons{Tree.Stmt{Tree.STerm{}, kids, under}, after}
+
+# a statement put before the ones after it, made one with those it goes on to
+def joined.stmt(sk: Tree.StmtKind, +kids: Tree.Node, +body: Tree.Node, +rest: Tree.Node) -> Tree.Node:
+  match sk:
+    case Tree.STerm{}:
+      Lazy.either(Tree.Node, joined.open(plan.last(kids)), _u => joined.term(kids, body, rest),
+        _v => Tree.NCons{Tree.Stmt{Tree.STerm{}, kids, body}, rest})
+    case Tree.SCase{}:
+      Lazy.either(Tree.Node, joined.colon(kids), _u => Tree.NCons{Tree.Stmt{Tree.SCase{}, kids, body}, rest},
+        _v => joined.case(kids, body, rest))
+    case other:
+      Tree.NCons{Tree.Stmt{other, kids, body}, rest}
+
+# a tree with each statement that goes on over several lines made one
+def joined(n: Tree.Node) -> Tree.Node:
+  match n:
+    case Tree.NCons{Tree.Stmt{sk, kids, body}, rest}:
+      joined.stmt(sk, kids, joined(body), joined(rest))
+    case Tree.NCons{h, rest}:
+      Tree.NCons{h, joined(rest)}
+    case other:
+      other
+
 # putting it together
 # -------------------
 
@@ -1228,7 +1336,9 @@ def finish(o: Out, lines: List<&2, String>) -> Bound:
 
 # the binding structure of a parsed source
 def of_tree(+root: Tree.Node, lines: List<&2, String>) -> Bound:
-  finish(out_of(walk(scoped(root), MBlock{}, [], names_of(items(root, []), aliases(root, [])), Out{[], [], []})), lines)
+  finish(
+    out_of(walk(scoped(joined(root)), MBlock{}, [], names_of(items(root, []), aliases(root, [])), Out{[], [], []})),
+    lines)
 
 # the binding structure of a source
 def bound(+source: String) -> Bound:
