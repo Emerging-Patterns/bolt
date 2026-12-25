@@ -367,28 +367,39 @@ law rs.same:
 def rs.same(_env):
   ([], {==})
 
-# after a leaf: at a let's `=` the walk hands back the environment it had;
-# anything else it read the rest with, the leaf's binder in front when it
-# pushed one
+# the binders held for the end of a type, put in front
+law rs.held:
+  for +own: List<&2, Bind.Bind>
+  for +env: List<&2, Bind.Bind>
+  rs.Ext(List.append(&2, Bind.Bind, own, env), env)
+
+def rs.held(own, _env):
+  (own, {==})
+
+# after a leaf: at a let's `:` or `=` the walk hands back the environment it
+# had; anything else it read the rest with: e1, the one it had with what a
+# type's end puts in front, and the leaf's binder in front when it pushed one
 law rs.leaf:
   for +kp: Bool
   for +ou: List<&2, Bind.Bind>
   for +ps: Bool
   for +b: Bind.Bind
   for +env: List<&2, Bind.Bind>
+  for +e1: List<&2, Bind.Bind>
   for +x: List<&2, Bind.Bind>
-  rs.Ext(x, Bind.plan.enter(kp, ou, ps, b, env)) -> rs.Ext(Bool.pick(List<&2, Bind.Bind>, kp, env, x), env)
+  for w: rs.Ext(e1, env)
+  rs.Ext(x, Bind.plan.enter(kp, ou, ps, b, e1)) -> rs.Ext(Bool.pick(List<&2, Bind.Bind>, kp, env, x), env)
 
-def rs.leaf(kp, _ou, ps, b, env, x):
+def rs.leaf(kp, _ou, ps, b, env, e1, x, w):
   match kp:
     case True{}:
       _ih => rs.same(env)
     case False{}:
       match ps:
         case True{}:
-          ih => rs.chain(env, b <> env, x, ([b], {==}), ih)
+          ih => rs.chain(env, e1, x, w, rs.chain(e1, b <> e1, x, ([b], {==}), ih))
         case False{}:
-          ih => ih
+          ih => rs.chain(env, e1, x, w, ih)
 
 # the environment after a group or a statement's header, when it is kept
 law rs.kept:
@@ -431,10 +442,13 @@ def Laws.extends(n, mode, env, ns, out):
               +o2 = Bind.plan.used(Bind.plan.use(mode, k, rest), t, l, c, env, ns, o1)
               +ps = Bind.plan.push(mode, k, rest)
               +ou = Bind.plan.outer(mode)
-              +e2 = Bind.plan.enter(keep, ou, ps, bb, env)
-              +r = Bind.walk(rest, Bind.plan.after(mode, k, t, rest), e2, ns, o2)
-              rs.leaf(keep, ou, ps, bb, env, Bind.env_of(r))(
-                Laws.extends(rest, Bind.plan.after(mode, k, t, rest), e2, ns, o2))
+              +own = List.append(&2, Bind.Bind, Bind.plan.held(mode), env)
+              +e1 = Bool.pick(List<&2, Bind.Bind>, Bind.plan.comma(k), own, env)
+              +e2 = Bind.plan.enter(keep, ou, ps, bb, e1)
+              +r = Bind.walk(rest, Bind.plan.after(mode, k, t, bb, rest), e2, ns, o2)
+              rs.leaf(keep, ou, ps, bb, env, e1, Bind.env_of(r),
+                rs.kept(Bind.plan.comma(k), own, env)(rs.held(Bind.plan.held(mode), env)))(
+                Laws.extends(rest, Bind.plan.after(mode, k, t, bb, rest), e2, ns, o2))
         case Tree.Group{open, gkids, _close}:
           match open:
             case Lex.Tok{_gk, +gt, _gl, _gc}:
@@ -461,13 +475,13 @@ def Laws.extends(n, mode, env, ns, out):
         case Tree.NCons{_a, _b}:
           Laws.extends(rest, Bind.plan.skip(mode), env, ns, out)
     case Tree.NNil{}:
-      rs.same(env)
+      rs.held(Bind.plan.held(mode), env)
     case Tree.Leaf{_tok}:
-      rs.same(env)
+      rs.held(Bind.plan.held(mode), env)
     case Tree.Group{_o, _g, _cl}:
-      rs.same(env)
+      rs.held(Bind.plan.held(mode), env)
     case Tree.Stmt{_sk, _kids, _body}:
-      rs.same(env)
+      rs.held(Bind.plan.held(mode), env)
 
 # binders in front, one binder further in: the one here when it has the name
 law rs.shadows.arm:

@@ -4,8 +4,9 @@
 # at what follows: does it record a binder, does that binder enter the
 # environment, does it use a name, and is it the `=` or `<-` whose right side
 # still sees the names outside the let. What resolution then does with the
-# binders is laws/BinderResolvesInnermostFirst.bend; this file is which
-# tokens are binders and uses in the first place.
+# binders is laws/BinderResolvesInnermostFirst.bend, and what a type sees is
+# laws/BinderTypesSeeOuterNames.bend; this file is which tokens are binders
+# and uses in the first place.
 import Base
 import ../src/syntax/lex.bend as Lex
 import ../src/syntax/tree.bend as Tree
@@ -17,10 +18,10 @@ import ./defs/Chains.bend as D2
 
 # does a leaf record a binder? In a constructor list or a name position, a
 # name, capitalized or dotted. In a telescope, a name, a capitalized name, or
-# an operator with a name after it (`+x`). In a telescope's type, an `@` with
-# `x:` after it. In a pattern, a name with no `{..}` after it, or a
-# capitalized name with no group after it. In a term, a name with `=>` after
-# it, an `@` with `x:` or `X:` after it, or an `&` with `x:` after it.
+# an operator with a name after it (`+x`). In a pattern, a name with no
+# `{..}` after it, or a capitalized name with no group after it. In a term, a
+# name with `=>` after it. In a term and in a type (a telescope's or a
+# pattern's), an `@` with `x:` or `X:` after it, or an `&` with `x:` after it.
 # Nothing else does
 def binds.records(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
   match mode k:
@@ -42,12 +43,18 @@ def binds.records(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
       True{}
     case Bind.MTele{_kind} Lex.TUpper{}:
       True{}
-    case Bind.MTeleType{_kind} Lex.TAll{}:
+    case Bind.MTeleType{_kind, _own} Lex.TAll{}:
+      Bind.plan.typed(rest, True{})
+    case Bind.MTeleType{_kind, _own} Lex.TAmp{}:
       Bind.plan.typed(rest, False{})
     case Bind.MLhs{_outer, _kind} Lex.TUpper{}:
       Bool.not(Bind.plan.group(rest))
     case Bind.MLhs{_outer, _kind} Lex.TName{}:
       Bool.not(Bind.plan.built(rest))
+    case Bind.MLhsType{_outer} Lex.TAll{}:
+      Bind.plan.typed(rest, True{})
+    case Bind.MLhsType{_outer} Lex.TAmp{}:
+      Bind.plan.typed(rest, False{})
     case Bind.MTerm{} Lex.TName{}:
       Bind.plan.lam(rest)
     case Bind.MTerm{} Lex.TAll{}:
@@ -57,13 +64,16 @@ def binds.records(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
     case _other _k:
       False{}
 
-# is the mode an item's name or a constructor's? The file's items hold those
-# names, so the environment does not
-def binds.is_item(mode: Bind.Mode) -> Bool:
+# is the mode an item's name, a constructor's or a telescope's? The file's
+# items hold the first two, so the environment does not, and a telescope's
+# name enters it after its type
+def binds.waits(mode: Bind.Mode) -> Bool:
   match mode:
     case Bind.MCtor{}:
       True{}
     case Bind.MName{}:
+      True{}
+    case Bind.MTele{_kind}:
       True{}
     case _other:
       False{}
@@ -74,11 +84,11 @@ def binds.is_item(mode: Bind.Mode) -> Bool:
 # applied). In a term, a capitalized or dotted name, or a name with no `=>` after it. Nothing else does
 def binds.uses(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
   match mode k:
-    case Bind.MTeleType{_kind} Lex.TName{}:
+    case Bind.MTeleType{_kind, _own} Lex.TName{}:
       True{}
-    case Bind.MTeleType{_kind} Lex.TUpper{}:
+    case Bind.MTeleType{_kind, _own} Lex.TUpper{}:
       True{}
-    case Bind.MTeleType{_kind} Lex.TDotted{}:
+    case Bind.MTeleType{_kind, _own} Lex.TDotted{}:
       True{}
     case Bind.MLhs{_outer, _kind} Lex.TName{}:
       Bind.plan.built(rest)
@@ -99,6 +109,14 @@ def binds.uses(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
     case Bind.MTerm{} Lex.TDotted{}:
       True{}
     case _other _k:
+      False{}
+
+# is the mode a pattern?
+def binds.is_pat(mode: Bind.Mode) -> Bool:
+  match mode:
+    case Bind.MLhs{_outer, _kind}:
+      True{}
+    case _other:
       False{}
 
 # is the mode a pattern or a pattern's type?
@@ -154,13 +172,13 @@ law plan_records:
   for +rest: Tree.Node
   {Bind.plan.rec(mode, k, rest) == binds.records(mode, k, rest) : Bool}
 
-# LAW: a recorded binder enters the environment unless it is an item's name
-# or a constructor's
+# LAW: a recorded binder enters the environment at once unless it is an
+# item's name, a constructor's or a telescope's
 law plan_pushes:
   for +mode: Bind.Mode
   for k: Lex.TokKind
   for +rest: Tree.Node
-  {Bind.plan.push(mode, k, rest) == Bool.and(Bool.not(binds.is_item(mode)), binds.records(mode, k, rest)) : Bool}
+  {Bind.plan.push(mode, k, rest) == Bool.and(Bool.not(binds.waits(mode)), binds.records(mode, k, rest)) : Bool}
 
 # LAW: a leaf uses a name exactly in the forms binds.uses lists
 law plan_uses:
@@ -169,13 +187,15 @@ law plan_uses:
   for +rest: Tree.Node
   {Bind.plan.use(mode, k, rest) == binds.uses(mode, k, rest) : Bool}
 
-# LAW: the right side of a let sees the names outside it: the leaf that
-# keeps them is the `=` or the `<-` of a pattern or of a pattern's type, and
-# no other
+# LAW: the type and the right side of a let see the names outside it: the
+# leaf that keeps them is the `:` of a pattern, or the `=` or the `<-` of a
+# pattern or of a pattern's type, and no other
 law plan_keeps:
   for mode: Bind.Mode
   for +k: Lex.TokKind
-  {Bind.plan.keep(mode, k) == Bool.and(binds.is_lhs(mode), D1.kinds.among(k, [Lex.TEq{}, Lex.TBind{}])) : Bool}
+  {Bind.plan.keep(mode, k)
+    == Bool.or(Bool.and(binds.is_pat(mode), D1.kinds.among(k, [Lex.TColon{}])),
+      Bool.and(binds.is_lhs(mode), D1.kinds.among(k, [Lex.TEq{}, Lex.TBind{}]))) : Bool}
 
 # do the names a group binds stay bound after it? A signature's parameters
 # and a pattern's binders do. Law vocabulary
@@ -190,27 +210,38 @@ def binds.group_stays(mode: Bind.Mode) -> Bool:
 
 # the mode the rest of a chain is read in after a leaf. After a statement's
 # keyword comes its name, and after the name an operator (the `?` of
-# `def f?(..)`) leaves the signature still to come. In a telescope an operator steps over the name it
-# marks, a `:` starts the type, and in the type a `,` returns to the
-# telescope and an `@` steps over the `x:` it binds. In a pattern a
+# `def f?(..)`) leaves the signature still to come. In a telescope a name
+# starts its type, the binder b it records held until the type ends, and an
+# operator does the same for the name it marks and steps over it; a `:` with
+# no such name before it starts a type that holds none. In the type a `,`
+# returns to the telescope. In a pattern a
 # capitalized or dotted name with a group after it, or a name with a `{..}`
-# after it, is a constructor, whose fields bind as pattern names; a `:` starts the pattern's type; `=` and `<-`
-# start the term. In a term `@` and `&` step over the name they bind. Any
-# other leaf leaves the mode as it was, a step-over ended. Law vocabulary
-def binds.next(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bind.Mode:
+# after it, is a constructor, whose fields bind as pattern names; a `:` starts
+# the pattern's type; `=` and `<-` start the term. In a term and in a type
+# `@` and `&` step over the name they bind. Any other leaf leaves the mode as
+# it was, a step-over ended. Law vocabulary
+def binds.next(mode: Bind.Mode, k: Lex.TokKind, +b: Bind.Bind, +rest: Tree.Node) -> Bind.Mode:
   match mode k:
     case Bind.MHead{} Lex.TKey{}:
       Bind.MName{}
     case Bind.MSig{} Lex.TOp{}:
       Bind.MSig{}
     case Bind.MTele{+kind} Lex.TOp{}:
-      Bool.pick(Bind.Mode, Bind.plan.named(rest), Bind.MSkip{Bind.MTele{kind}}, Bind.MTele{kind})
+      Bool.pick(Bind.Mode, Bind.plan.named(rest), Bind.MSkip{Bind.MTeleType{kind, [b]}}, Bind.MTele{kind})
+    case Bind.MTele{kind} Lex.TName{}:
+      Bind.MTeleType{kind, [b]}
+    case Bind.MTele{kind} Lex.TUpper{}:
+      Bind.MTeleType{kind, [b]}
     case Bind.MTele{kind} Lex.TColon{}:
-      Bind.MTeleType{kind}
-    case Bind.MTeleType{kind} Lex.TComma{}:
+      Bind.MTeleType{kind, []}
+    case Bind.MTeleType{kind, _own} Lex.TComma{}:
       Bind.MTele{kind}
-    case Bind.MTeleType{+kind} Lex.TAll{}:
-      Bool.pick(Bind.Mode, Bind.plan.typed(rest, False{}), Bind.MSkip{Bind.MTeleType{kind}}, Bind.MTeleType{kind})
+    case Bind.MTeleType{+kind, +own} Lex.TAll{}:
+      Bool.pick(Bind.Mode, Bind.plan.typed(rest, True{}), Bind.MSkip{Bind.MTeleType{kind, own}},
+        Bind.MTeleType{kind, own})
+    case Bind.MTeleType{+kind, +own} Lex.TAmp{}:
+      Bool.pick(Bind.Mode, Bind.plan.typed(rest, False{}), Bind.MSkip{Bind.MTeleType{kind, own}},
+        Bind.MTeleType{kind, own})
     case Bind.MLhs{+outer, kind} Lex.TName{}:
       Bool.pick(Bind.Mode, Bind.plan.built(rest), Bind.MLhs{outer, Bind.KPat{}}, Bind.MLhs{outer, kind})
     case Bind.MLhs{+outer, kind} Lex.TUpper{}:
@@ -227,6 +258,10 @@ def binds.next(mode: Bind.Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bind.Mode:
       Bind.MTerm{}
     case Bind.MLhsType{_outer} Lex.TBind{}:
       Bind.MTerm{}
+    case Bind.MLhsType{+outer} Lex.TAll{}:
+      Bool.pick(Bind.Mode, Bind.plan.typed(rest, True{}), Bind.MSkip{Bind.MLhsType{outer}}, Bind.MLhsType{outer})
+    case Bind.MLhsType{+outer} Lex.TAmp{}:
+      Bool.pick(Bind.Mode, Bind.plan.typed(rest, False{}), Bind.MSkip{Bind.MLhsType{outer}}, Bind.MLhsType{outer})
     case Bind.MTerm{} Lex.TAll{}:
       Bool.pick(Bind.Mode, Bind.plan.typed(rest, True{}), Bind.MSkip{Bind.MTerm{}}, Bind.MTerm{})
     case Bind.MTerm{} Lex.TAmp{}:
@@ -252,8 +287,9 @@ law plan_group_keeps:
 law plan_next_mode:
   for mode: Bind.Mode
   for k: Lex.TokKind
+  for +b: Bind.Bind
   for +rest: Tree.Node
-  {Bind.plan.lmode(mode, k, rest) == binds.next(mode, k, rest) : Bind.Mode}
+  {Bind.plan.lmode(mode, k, b, rest) == binds.next(mode, k, b, rest) : Bind.Mode}
 
 # LAW: a statement's keyword is a keyword leaf, read by its kind and never
 # its text

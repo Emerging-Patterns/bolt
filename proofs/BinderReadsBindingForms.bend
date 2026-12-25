@@ -780,7 +780,7 @@ def Laws.plan_records(mode, k, _rest):
           {==}
         case Lex.TComma{}:
           {==}
-    case Bind.MTeleType{_a}:
+    case Bind.MTeleType{_a, _o}:
       match k:
         case Lex.TName{}:
           {==}
@@ -1381,7 +1381,7 @@ def Laws.plan_pushes(mode, k, _rest):
           {==}
         case Lex.TComma{}:
           {==}
-    case Bind.MTeleType{_a}:
+    case Bind.MTeleType{_a, _o}:
       match k:
         case Lex.TName{}:
           {==}
@@ -1982,7 +1982,7 @@ def Laws.plan_uses(mode, k, _rest):
           {==}
         case Lex.TComma{}:
           {==}
-    case Bind.MTeleType{_a}:
+    case Bind.MTeleType{_a, _o}:
       match k:
         case Lex.TName{}:
           {==}
@@ -2583,7 +2583,7 @@ def Laws.plan_keeps(mode, k):
           {==}
         case Lex.TComma{}:
           {==}
-    case Bind.MTeleType{_a}:
+    case Bind.MTeleType{_a, _o}:
       match k:
         case Lex.TName{}:
           {==}
@@ -2876,7 +2876,7 @@ def Laws.plan_group_keeps(mode):
       {==}
     case Bind.MTele{_a}:
       {==}
-    case Bind.MTeleType{_a}:
+    case Bind.MTeleType{_a, _o}:
       {==}
     case Bind.MLhs{_a, _b}:
       {==}
@@ -2889,7 +2889,7 @@ def Laws.plan_group_keeps(mode):
     case Bind.MStop{}:
       {==}
 
-def Laws.plan_next_mode(mode, k, _rest):
+def Laws.plan_next_mode(mode, k, _b, _rest):
   match mode:
     case Bind.MBlock{}:
       match k:
@@ -3213,7 +3213,7 @@ def Laws.plan_next_mode(mode, k, _rest):
           {==}
         case Lex.TComma{}:
           {==}
-    case Bind.MTeleType{_a}:
+    case Bind.MTeleType{_a, _o}:
       match k:
         case Lex.TName{}:
           {==}

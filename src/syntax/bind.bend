@@ -376,7 +376,9 @@ type Out is Data:
   Out{binds: List<&2, Bind>, uses: List<&2, Use>, scopes: List<&2, Scope>}
 
 # what the walk is reading; MLhs and MLhsType carry the environment the
-# right side of the let will see, and MLhs the kind its names bind with.
+# type and the right side of the let will see, and MLhs the kind its names
+# bind with. MTeleType carries the binder whose type it reads, which is in
+# scope from the end of that type on.
 # MSkip steps over one node (a name a form already bound), then reads on in
 # next; MStop reads nothing more
 type Mode is Data:
@@ -387,7 +389,7 @@ type Mode is Data:
   MName{}
   MSig{}
   MTele{kind: BindKind}
-  MTeleType{kind: BindKind}
+  MTeleType{kind: BindKind, own: List<&2, Bind>}
   MLhs{outer: List<&2, Bind>, kind: BindKind}
   MLhsType{outer: List<&2, Bind>}
   MTerm{}
@@ -564,8 +566,8 @@ def plan.skip(mode: Mode) -> Mode:
       MTerm{}
     case MTele{kind}:
       MTele{kind}
-    case MTeleType{kind}:
-      MTeleType{kind}
+    case MTeleType{kind, own}:
+      MTeleType{kind, own}
     case MLhs{outer, kind}:
       MLhs{outer, kind}
     case MLhsType{outer}:
@@ -577,22 +579,29 @@ def plan.skip(mode: Mode) -> Mode:
     case MStop{}:
       MStop{}
 
-# the mode the rest is read in after a leaf of kind k. An operator after a
-# def's name is the `?` of `def f?(..)`, and its parameters come after it
-def plan.lmode(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Mode:
+# the mode the rest is read in after a leaf of kind k that would record b. An
+# operator after a def's name is the `?` of `def f?(..)`, and its parameters
+# come after it
+def plan.lmode(mode: Mode, k: Lex.TokKind, +b: Bind, +rest: Tree.Node) -> Mode:
   match mode k:
     case MHead{} Lex.TKey{}:
       MName{}
     case MSig{} Lex.TOp{}:
       MSig{}
     case MTele{+kind} Lex.TOp{}:
-      Bool.pick(Mode, plan.named(rest), MSkip{MTele{kind}}, MTele{kind})
+      Bool.pick(Mode, plan.named(rest), MSkip{MTeleType{kind, [b]}}, MTele{kind})
+    case MTele{kind} Lex.TName{}:
+      MTeleType{kind, [b]}
+    case MTele{kind} Lex.TUpper{}:
+      MTeleType{kind, [b]}
     case MTele{kind} Lex.TColon{}:
-      MTeleType{kind}
-    case MTeleType{kind} Lex.TComma{}:
+      MTeleType{kind, []}
+    case MTeleType{kind, _own} Lex.TComma{}:
       MTele{kind}
-    case MTeleType{+kind} Lex.TAll{}:
-      Bool.pick(Mode, plan.typed(rest, False{}), MSkip{MTeleType{kind}}, MTeleType{kind})
+    case MTeleType{+kind, +own} Lex.TAll{}:
+      Bool.pick(Mode, plan.typed(rest, True{}), MSkip{MTeleType{kind, own}}, MTeleType{kind, own})
+    case MTeleType{+kind, +own} Lex.TAmp{}:
+      Bool.pick(Mode, plan.typed(rest, False{}), MSkip{MTeleType{kind, own}}, MTeleType{kind, own})
     case MLhs{+outer, kind} Lex.TName{}:
       Bool.pick(Mode, plan.built(rest), MLhs{outer, KPat{}}, MLhs{outer, kind})
     case MLhs{+outer, kind} Lex.TUpper{}:
@@ -609,6 +618,10 @@ def plan.lmode(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Mode:
       MTerm{}
     case MLhsType{_outer} Lex.TBind{}:
       MTerm{}
+    case MLhsType{+outer} Lex.TAll{}:
+      Bool.pick(Mode, plan.typed(rest, True{}), MSkip{MLhsType{outer}}, MLhsType{outer})
+    case MLhsType{+outer} Lex.TAmp{}:
+      Bool.pick(Mode, plan.typed(rest, False{}), MSkip{MLhsType{outer}}, MLhsType{outer})
     case MTerm{} Lex.TAll{}:
       Bool.pick(Mode, plan.typed(rest, True{}), MSkip{MTerm{}}, MTerm{})
     case MTerm{} Lex.TAmp{}:
@@ -619,21 +632,21 @@ def plan.lmode(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Mode:
 # the mode the rest of a term is read in after a leaf of kind k saying t: a
 # `%` with a name and an `@` behind it starts a named rewrite (`%h@e : P`),
 # and its name and `@` are stepped over; any other leaf is read by its kind
-def plan.after.term(k: Lex.TokKind, +t: String, +rest: Tree.Node) -> Mode:
+def plan.after.term(k: Lex.TokKind, +t: String, +b: Bind, +rest: Tree.Node) -> Mode:
   match k:
     case Lex.TOp{}:
       Bool.pick(Mode, Bool.and(String.eq(t, "%"), plan.rewrites(rest)), MSkip{MSkip{MTerm{}}}, MTerm{})
     case other:
-      plan.lmode(MTerm{}, other, rest)
+      plan.lmode(MTerm{}, other, b, rest)
 
 # the mode the rest is read in after a leaf of kind k saying t: by its kind
 # (plan.lmode), but for the `%` of a named rewrite in a term
-def plan.after(mode: Mode, k: Lex.TokKind, +t: String, +rest: Tree.Node) -> Mode:
+def plan.after(mode: Mode, k: Lex.TokKind, +t: String, +b: Bind, +rest: Tree.Node) -> Mode:
   match mode:
     case MTerm{}:
-      plan.after.term(k, t, rest)
+      plan.after.term(k, t, b, rest)
     case other:
-      plan.lmode(other, k, rest)
+      plan.lmode(other, k, b, rest)
 
 # does a leaf of kind k record a binder?
 def plan.rec(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
@@ -656,12 +669,18 @@ def plan.rec(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
       True{}
     case MTele{_kind} Lex.TUpper{}:
       True{}
-    case MTeleType{_kind} Lex.TAll{}:
+    case MTeleType{_kind, _own} Lex.TAll{}:
+      plan.typed(rest, True{})
+    case MTeleType{_kind, _own} Lex.TAmp{}:
       plan.typed(rest, False{})
     case MLhs{_outer, _kind} Lex.TUpper{}:
       Bool.not(plan.group(rest))
     case MLhs{_outer, _kind} Lex.TName{}:
       Bool.not(plan.built(rest))
+    case MLhsType{_outer} Lex.TAll{}:
+      plan.typed(rest, True{})
+    case MLhsType{_outer} Lex.TAmp{}:
+      plan.typed(rest, False{})
     case MTerm{} Lex.TName{}:
       plan.lam(rest)
     case MTerm{} Lex.TAll{}:
@@ -671,25 +690,44 @@ def plan.rec(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
     case _other _k:
       False{}
 
-# does the binder a leaf records go into the environment too? All do but an
-# item's name and a constructor's, which the file's items hold
+# does the binder a leaf records go into the environment at once? All do but
+# an item's name and a constructor's, which the file's items hold, and a
+# telescope's, which is in scope after its type (plan.held)
 def plan.push(mode: Mode, k: Lex.TokKind, rest: Tree.Node) -> Bool:
   match mode:
     case MCtor{}:
       False{}
     case MName{}:
       False{}
+    case MTele{_kind}:
+      False{}
     case other:
       plan.rec(other, k, rest)
+
+# the binder a telescope's type is the type of: none anywhere else
+def plan.held(mode: Mode) -> List<&2, Bind>:
+  match mode:
+    case MTeleType{_kind, own}:
+      own
+    case _other:
+      []
+
+# is the leaf a `,`, the end of a telescope's type?
+def plan.comma(k: Lex.TokKind) -> Bool:
+  match k:
+    case Lex.TComma{}:
+      True{}
+    case _other:
+      False{}
 
 # does a leaf of kind k use a name?
 def plan.use(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
   match mode k:
-    case MTeleType{_kind} Lex.TName{}:
+    case MTeleType{_kind, _own} Lex.TName{}:
       True{}
-    case MTeleType{_kind} Lex.TUpper{}:
+    case MTeleType{_kind, _own} Lex.TUpper{}:
       True{}
-    case MTeleType{_kind} Lex.TDotted{}:
+    case MTeleType{_kind, _own} Lex.TDotted{}:
       True{}
     case MLhs{_outer, _kind} Lex.TName{}:
       plan.built(rest)
@@ -712,10 +750,12 @@ def plan.use(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
     case _other _k:
       False{}
 
-# is a leaf of kind k the `=` or `<-` of a let, whose right side sees the
-# names outside the let?
+# is a leaf of kind k the `:`, `=` or `<-` of a let, whose type and right side
+# see the names outside the let?
 def plan.keep(mode: Mode, k: Lex.TokKind) -> Bool:
   match mode k:
+    case MLhs{_outer, _kind} Lex.TColon{}:
+      True{}
     case MLhs{_outer, _kind} Lex.TEq{}:
       True{}
     case MLhs{_outer, _kind} Lex.TBind{}:
@@ -751,26 +791,28 @@ def plan.ahead_name(tok: Lex.Tok) -> String:
 
 # the binder a leaf records: its own name, or for `op name`, `@x:` and `&x:`
 # the name after it. A telescope's binder notes its declaration
-def plan.binder(mode: Mode, k: Lex.TokKind, +t: String, l: U32, c: U32, +rest: Tree.Node) -> Bind:
+def plan.binder(mode: Mode, k: Lex.TokKind, +text: String, line: U32, col: U32, +rest: Tree.Node) -> Bind:
   match mode k:
     case MCtor{} _k:
-      Bind{t, l, c, KCtor{}, ""}
+      Bind{text, line, col, KCtor{}, ""}
     case MName{} _k:
-      Bind{t, l, c, KItem{}, ""}
+      Bind{text, line, col, KItem{}, ""}
     case MTele{kind} Lex.TOp{}:
-      plan.ahead(plan.peek(rest), kind, t ++ plan.ahead_name(plan.peek(rest)) ++ render(plan.tail(rest)))
+      plan.ahead(plan.peek(rest), kind, text ++ plan.ahead_name(plan.peek(rest)) ++ render(plan.tail(rest)))
     case MTele{kind} _k:
-      Bind{t, l, c, kind, "" ++ t ++ render(rest)}
-    case MTeleType{_kind} _k:
+      Bind{text, line, col, kind, "" ++ text ++ render(rest)}
+    case MTeleType{_kind, _own} _k:
       plan.ahead(plan.peek(rest), KTypeVar{}, "")
     case MLhs{_outer, kind} _k:
-      Bind{t, l, c, kind, ""}
+      Bind{text, line, col, kind, ""}
+    case MLhsType{_outer} _k:
+      plan.ahead(plan.peek(rest), KTypeVar{}, "")
     case MTerm{} Lex.TName{}:
-      Bind{t, l, c, KLocal{}, ""}
+      Bind{text, line, col, KLocal{}, ""}
     case MTerm{} _k:
       plan.ahead(plan.peek(rest), KTypeVar{}, "")
     case _other _k:
-      Bind{t, l, c, KLocal{}, ""}
+      Bind{text, line, col, KLocal{}, ""}
 
 # a binder onto the environment, when there is one
 def plan.pushed(push: Bool, +b: Bind, env: List<&2, Bind>) -> List<&2, Bind>:
@@ -798,7 +840,8 @@ def plan.used(usd: Bool, +name: String, line: U32, col: U32, env: List<&2, Bind>
       out
 
 # the environment the rest is read with after a leaf: the one outside a
-# let's left side at its `=`, else this one with the leaf's binder on it
+# let's left side at its `:` or `=`, else this one with the leaf's binder on
+# it
 def plan.enter(
   keep: Bool,
   outer: List<&2, Bind>,
@@ -817,7 +860,7 @@ def plan.ginner(mode: Mode, +gt: String) -> Mode:
   match mode:
     case MSig{}:
       MTele{tele_kind(gt)}
-    case MTeleType{_kind}:
+    case MTeleType{_kind, _own}:
       MTerm{}
     case MLhs{outer, _kind}:
       MLhs{outer, KPat{}}
@@ -1023,8 +1066,9 @@ def walk(n: Tree.Node, +mode: Mode, +env: List<&2, Bind>, +ns: Names, out: Out) 
           +bb = plan.binder(mode, k, t, l, c, rest)
           +o1 = plan.recorded(plan.rec(mode, k, rest), bb, out)
           +o2 = plan.used(plan.use(mode, k, rest), t, l, c, env, ns, o1)
-          +e2 = plan.enter(keep, plan.outer(mode), plan.push(mode, k, rest), bb, env)
-          +r = walk(rest, plan.after(mode, k, t, rest), e2, ns, o2)
+          +e1 = Bool.pick(List<&2, Bind>, plan.comma(k), List.append(&2, Bind, plan.held(mode), env), env)
+          +e2 = plan.enter(keep, plan.outer(mode), plan.push(mode, k, rest), bb, e1)
+          +r = walk(rest, plan.after(mode, k, t, bb, rest), e2, ns, o2)
           W{Bool.pick(List<&2, Bind>, keep, env, env_of(r)), out_of(r)}
         case Tree.Group{Lex.Tok{_gk, gt, _gl, _gc}, gkids, _close}:
           +g = walk(gkids, plan.ginner(mode, gt), env, ns, out)
@@ -1040,7 +1084,7 @@ def walk(n: Tree.Node, +mode: Mode, +env: List<&2, Bind>, +ns: Names, out: Out) 
         case _other:
           walk(rest, plan.skip(mode), env, ns, out)
     case _other:
-      W{env, out}
+      W{List.append(&2, Bind, plan.held(mode), env), out}
 
 # notes
 # -----
@@ -1224,8 +1268,8 @@ def scoped(root: Tree.Node) -> Tree.Node:
 # an arrow type written over several lines is several statements, and what the
 # first of them binds is not bound in the next. Before the walk they are made
 # one (laws/BinderReadsLinesThatGoOn.bend): a term whose line ends in `->` or
-# `&` goes on to the term after it, and a case goes on until a line that
-# holds its `:`.
+# `&` goes on to the term after it, a `for` that does goes on to the term
+# under it, and a case goes on until a line that holds its `:`.
 
 # a token no term ends in: more of it is to come
 def joined.open(k: Lex.TokKind) -> Bool:
@@ -1304,6 +1348,14 @@ def joined.term(kids: Tree.Node, body: Tree.Node, rest: Tree.Node) -> Tree.Node:
     case under after:
       Tree.NCons{Tree.Stmt{Tree.STerm{}, kids, under}, after}
 
+# a `for` whose line ends open, made one with the term under it
+def joined.for(kids: Tree.Node, body: Tree.Node, rest: Tree.Node) -> Tree.Node:
+  match body:
+    case Tree.NCons{Tree.Stmt{Tree.STerm{}, more, below}, left}:
+      Tree.NCons{Tree.Stmt{Tree.SFor{}, scopes.join(kids, more), scopes.join(below, left)}, rest}
+    case other:
+      Tree.NCons{Tree.Stmt{Tree.SFor{}, kids, other}, rest}
+
 # a statement put before the ones after it, made one with those it goes on to
 def joined.stmt(sk: Tree.StmtKind, +kids: Tree.Node, +body: Tree.Node, +rest: Tree.Node) -> Tree.Node:
   match sk:
@@ -1313,6 +1365,9 @@ def joined.stmt(sk: Tree.StmtKind, +kids: Tree.Node, +body: Tree.Node, +rest: Tr
     case Tree.SCase{}:
       Lazy.either(Tree.Node, joined.colon(kids), _u => Tree.NCons{Tree.Stmt{Tree.SCase{}, kids, body}, rest},
         _v => joined.case(kids, body, rest))
+    case Tree.SFor{}:
+      Lazy.either(Tree.Node, joined.open(plan.last(kids)), _u => joined.for(kids, body, rest),
+        _v => Tree.NCons{Tree.Stmt{Tree.SFor{}, kids, body}, rest})
     case other:
       Tree.NCons{Tree.Stmt{other, kids, body}, rest}
 

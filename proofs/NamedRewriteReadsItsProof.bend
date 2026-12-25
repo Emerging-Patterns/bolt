@@ -237,25 +237,25 @@ def true_false(e):
   %e : absurd_ty(_)
   Unit{}
 
-def Laws.percent_steps_over_name_and_at(rest, e):
+def Laws.percent_steps_over_name_and_at(b, rest, e):
   %Equal.sym(Bool, Bind.plan.rewrites(rest), True{}, e) :
     {Bool.pick(Bind.Mode, Bool.and(True{}, _), Bind.MSkip{Bind.MSkip{Bind.MTerm{}}}, Bind.MTerm{})
       == Bind.MSkip{Bind.MSkip{Bind.MTerm{}}} : Bind.Mode}
   {==}
 
-def Laws.percent_alone_stays(rest, e):
+def Laws.percent_alone_stays(b, rest, e):
   %Equal.sym(Bool, Bind.plan.rewrites(rest), False{}, e) :
     {Bool.pick(Bind.Mode, Bool.and(True{}, _), Bind.MSkip{Bind.MSkip{Bind.MTerm{}}}, Bind.MTerm{})
       == Bind.MTerm{} : Bind.Mode}
   {==}
 
-def Laws.other_operator_stays(t, rest, e):
+def Laws.other_operator_stays(t, b, rest, e):
   %Equal.sym(Bool, String.eq(t, "%"), False{}, e) :
     {Bool.pick(Bind.Mode, Bool.and(_, Bind.plan.rewrites(rest)), Bind.MSkip{Bind.MSkip{Bind.MTerm{}}},
       Bind.MTerm{}) == Bind.MTerm{} : Bind.Mode}
   {==}
 
-def Laws.other_kind_as_before(k, t, rest, e):
+def Laws.other_kind_as_before(k, t, b, rest, e):
   match k:
     case Lex.TName{}:
       {==}
@@ -280,8 +280,8 @@ def Laws.other_kind_as_before(k, t, rest, e):
     case Lex.TNewline{}:
       {==}
     case Lex.TOp{}:
-      Empty.absurd({Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, t, rest)
-        == Bind.plan.lmode(Bind.MTerm{}, Lex.TOp{}, rest) : Bind.Mode}, true_false(e))
+      Empty.absurd({Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, t, b, rest)
+        == Bind.plan.lmode(Bind.MTerm{}, Lex.TOp{}, b, rest) : Bind.Mode}, true_false(e))
     case Lex.TColon{}:
       {==}
     case Lex.TEq{}:
@@ -303,7 +303,7 @@ def Laws.other_kind_as_before(k, t, rest, e):
     case Lex.TComma{}:
       {==}
 
-def Laws.other_mode_as_before(mode, k, t, rest, e):
+def Laws.other_mode_as_before(mode, k, t, b, rest, e):
   match mode:
     case Bind.MBlock{}:
       {==}
@@ -319,21 +319,21 @@ def Laws.other_mode_as_before(mode, k, t, rest, e):
       {==}
     case Bind.MTele{_kind}:
       {==}
-    case Bind.MTeleType{_kind}:
+    case Bind.MTeleType{_kind, _own}:
       {==}
     case Bind.MLhs{_outer, _kind}:
       {==}
     case Bind.MLhsType{_outer}:
       {==}
     case Bind.MTerm{}:
-      Empty.absurd({Bind.plan.after(Bind.MTerm{}, k, t, rest)
-        == Bind.plan.lmode(Bind.MTerm{}, k, rest) : Bind.Mode}, true_false(e))
+      Empty.absurd({Bind.plan.after(Bind.MTerm{}, k, t, b, rest)
+        == Bind.plan.lmode(Bind.MTerm{}, k, b, rest) : Bind.Mode}, true_false(e))
     case Bind.MSkip{_next}:
       {==}
     case Bind.MStop{}:
       {==}
 
-def Laws.step_over_ends(_next, k, _tt, _rest):
+def Laws.step_over_ends(_next, k, _tt, _b, _rest):
   match k:
     case Lex.TName{}:
       {==}

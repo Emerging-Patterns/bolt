@@ -300,6 +300,69 @@ def case_keeps(kids, body, rest):
       +whole = {Tree.NCons{h, t} : Tree.Node}
       under_keeps(kids, whole, rest, Bind.joined.pats(whole), pats_keeps(whole))
 
+# a `for` made one with the term under it keeps the tokens of both
+law for_keeps:
+  for +kids: Tree.Node
+  for body: Tree.Node
+  for +rest: Tree.Node
+  {D1.written(Bind.joined.for(kids, body, rest)) == told(D1.written(kids), D1.written(body), D1.written(rest))
+    : List<&2, Lex.Tok>}
+
+def for_keeps(kids, body, rest):
+  match body:
+    case Tree.NCons{Tree.Stmt{k, +more, +below}, +left}:
+      match k:
+        case Tree.STerm{}:
+          under_keeps(kids, Laws.before(Tree.STerm{}, more, below, left), rest, Some{Bind.More{more, below, left}},
+            {==})
+        case Tree.SDef{}:
+          {==}
+        case Tree.SType{}:
+          {==}
+        case Tree.SLaw{}:
+          {==}
+        case Tree.SImport{}:
+          {==}
+        case Tree.SCase{}:
+          {==}
+        case Tree.SFor{}:
+          {==}
+        case Tree.SLet{}:
+          {==}
+    case Tree.NCons{Tree.Leaf{+t}, +r}:
+      {==}
+    case Tree.NCons{Tree.Group{+o, +k, +c}, +r}:
+      {==}
+    case Tree.NCons{Tree.NNil{}, +r}:
+      {==}
+    case Tree.NCons{Tree.NCons{+h, +t}, +r}:
+      {==}
+    case Tree.Leaf{+t}:
+      {==}
+    case Tree.Group{+o, +k, +c}:
+      {==}
+    case Tree.Stmt{+k, +ks, +b}:
+      {==}
+    case Tree.NNil{}:
+      {==}
+
+# a `for` keeps its tokens whether or not its line ends open
+law for_step:
+  for b: Bool
+  for +kids: Tree.Node
+  for +body: Tree.Node
+  for +rest: Tree.Node
+  {D1.written(Lazy.either(Tree.Node, b, _u => Bind.joined.for(kids, body, rest),
+      _v => Laws.before(Tree.SFor{}, kids, body, rest)))
+    == told(D1.written(kids), D1.written(body), D1.written(rest)) : List<&2, Lex.Tok>}
+
+def for_step(b, kids, body, rest):
+  match b:
+    case True{}:
+      for_keeps(kids, body, rest)
+    case False{}:
+      {==}
+
 # a term keeps its tokens whether or not its line ends open
 law term_step:
   for b: Bool
@@ -358,7 +421,7 @@ def stmt_keeps(k, kids, body, rest):
     case Tree.SImport{}:
       {==}
     case Tree.SFor{}:
-      {==}
+      for_step(Bind.joined.open(Bind.plan.last(kids)), kids, body, rest)
     case Tree.SLet{}:
       {==}
 
@@ -513,6 +576,29 @@ def Laws.term_goes_on(kids, line, below, rest, e):
 def Laws.term_ends(kids, body, rest, e):
   term_by(kids, body, rest, False{}, e)
 
+# a `for` is what its line's end makes it
+law for_by:
+  for +kids: Tree.Node
+  for +body: Tree.Node
+  for +rest: Tree.Node
+  for b: Bool
+  for e: {Bind.joined.open(Bind.plan.last(kids)) == b : Bool}
+  {Bind.joined.stmt(Tree.SFor{}, kids, body, rest)
+    == Lazy.either(Tree.Node, b, _u => Bind.joined.for(kids, body, rest),
+      _v => Laws.before(Tree.SFor{}, kids, body, rest)) : Tree.Node}
+
+def for_by(kids, body, rest, b, e):
+  %e : {Bind.joined.stmt(Tree.SFor{}, kids, body, rest)
+    == Lazy.either(Tree.Node, _, _u => Bind.joined.for(kids, body, rest),
+      _v => Laws.before(Tree.SFor{}, kids, body, rest)) : Tree.Node}
+  {==}
+
+def Laws.for_goes_on(kids, line, below, more, rest, e):
+  for_by(kids, Laws.before(Tree.STerm{}, line, below, more), rest, True{}, e)
+
+def Laws.for_ends(kids, body, rest, e):
+  for_by(kids, body, rest, False{}, e)
+
 def Laws.case_ends(kids, body, rest, e):
   case_by(kids, body, rest, True{}, e)
 
@@ -574,7 +660,9 @@ def Laws.others_stand(k, kids, body, rest, e):
         == Laws.before(Tree.SCase{}, kids, body, rest) : Tree.Node},
         M0.false_true(e))
     case Tree.SFor{}:
-      {==}
+      Empty.absurd({Bind.joined.stmt(Tree.SFor{}, kids, body, rest)
+        == Laws.before(Tree.SFor{}, kids, body, rest) : Tree.Node},
+        M0.false_true(e))
     case Tree.SLet{}:
       {==}
     case Tree.STerm{}:

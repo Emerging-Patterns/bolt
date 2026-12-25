@@ -39,33 +39,37 @@ def rewrite.in_term(mode: Bind.Mode) -> Bool:
 # LAW: in a term, after a `%` with a name and an `@` behind it, the next two
 # leaves are stepped over and the term goes on
 law percent_steps_over_name_and_at:
+  for +b: Bind.Bind
   for +rest: Tree.Node
   for e: {Bind.plan.rewrites(rest) == True{} : Bool}
-  {Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, "%", rest) == Bind.MSkip{Bind.MSkip{Bind.MTerm{}}} : Bind.Mode}
+  {Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, "%", b, rest) == Bind.MSkip{Bind.MSkip{Bind.MTerm{}}} : Bind.Mode}
 
 # LAW: in a term, a `%` with anything else behind it leaves the mode as it
 # was
 law percent_alone_stays:
+  for +b: Bind.Bind
   for +rest: Tree.Node
   for e: {Bind.plan.rewrites(rest) == False{} : Bool}
-  {Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, "%", rest) == Bind.MTerm{} : Bind.Mode}
+  {Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, "%", b, rest) == Bind.MTerm{} : Bind.Mode}
 
 # LAW: in a term, an operator that is no `%` leaves the mode as it was,
 # whatever is behind it: `h @ k` after another operator is not a rewrite
 law other_operator_stays:
   for +t: String
+  for +b: Bind.Bind
   for +rest: Tree.Node
   for e: {String.eq(t, "%") == False{} : Bool}
-  {Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, t, rest) == Bind.MTerm{} : Bind.Mode}
+  {Bind.plan.after(Bind.MTerm{}, Lex.TOp{}, t, b, rest) == Bind.MTerm{} : Bind.Mode}
 
 # LAW: in a term, a leaf that is no operator is read by its kind, as
 # laws/BinderReadsBindingForms.bend says, whatever it says
 law other_kind_as_before:
   for k: Lex.TokKind
   for +t: String
+  for +b: Bind.Bind
   for +rest: Tree.Node
   for e: {D1.kinds.among(k, [Lex.TOp{}]) == False{} : Bool}
-  {Bind.plan.after(Bind.MTerm{}, k, t, rest) == Bind.plan.lmode(Bind.MTerm{}, k, rest) : Bind.Mode}
+  {Bind.plan.after(Bind.MTerm{}, k, t, b, rest) == Bind.plan.lmode(Bind.MTerm{}, k, b, rest) : Bind.Mode}
 
 # LAW: outside a term every leaf is read by its kind, as
 # laws/BinderReadsBindingForms.bend says, whatever it says
@@ -73,9 +77,10 @@ law other_mode_as_before:
   for mode: Bind.Mode
   for k: Lex.TokKind
   for +t: String
+  for +b: Bind.Bind
   for +rest: Tree.Node
   for e: {rewrite.in_term(mode) == False{} : Bool}
-  {Bind.plan.after(mode, k, t, rest) == Bind.plan.lmode(mode, k, rest) : Bind.Mode}
+  {Bind.plan.after(mode, k, t, b, rest) == Bind.plan.lmode(mode, k, b, rest) : Bind.Mode}
 
 # LAW: a leaf that is stepped over ends the step, whatever it is: the rest
 # is read in the mode the step was to return to
@@ -83,8 +88,9 @@ law step_over_ends:
   for next: Bind.Mode
   for k: Lex.TokKind
   for +t: String
+  for +b: Bind.Bind
   for +rest: Tree.Node
-  {Bind.plan.after(Bind.MSkip{next}, k, t, rest) == next : Bind.Mode}
+  {Bind.plan.after(Bind.MSkip{next}, k, t, b, rest) == next : Bind.Mode}
 
 # LAW: `%h@e :` in a term uses e, resolved against the names in scope, and
 # binds nothing: the walk gives what a use of e alone gives, whatever the
