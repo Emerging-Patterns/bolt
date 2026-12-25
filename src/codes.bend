@@ -62,6 +62,7 @@ def table() -> List<&2, Entry>:
     Entry{"numeral", "S013", "style"},
     Entry{"glyph", "S014", "style"},
     Entry{"rebind", "S015", "style"},
+    Entry{"longhand", "S017", "style"},
     Entry{"coverage", "L001", "laws"},
     Entry{"closed", "L002", "laws"},
     Entry{"foreign", "C010", "pedantic"},

@@ -25,6 +25,7 @@ import ./proofs/NegateReportsNegatedComparisons.bend as PNegateReportsNegatedCom
 import ./proofs/NumeralReportsConvertedLiterals.bend as PNumeralReportsConvertedLiterals
 import ./proofs/GlyphReportsNumberedChars.bend as PGlyphReportsNumberedChars
 import ./proofs/RebindReportsReturnedSteps.bend as PRebindReportsReturnedSteps
+import ./proofs/LonghandReportsSpelledOutLines.bend as PLonghandReportsSpelledOutLines
 import ./proofs/ProgramReportsOwnNameAsArgument.bend as PProgramReportsOwnNameAsArgument
 import ./proofs/RenameKeepsMeanings.bend as PRenameKeepsMeanings
 import ./proofs/LambdaScopeEndsAtComma.bend as PLambdaScopeEndsAtComma

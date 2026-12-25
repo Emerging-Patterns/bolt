@@ -76,7 +76,7 @@ unset group has its default. The groups:
 | `correctness` | `hole` `pick` `arms` `escape` `setting`                                | error   |
 | `suspicious`  | `unused` `idle` `spare` `program` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
-| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` (`transcong`: opt-in) | warn |
+| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` `longhand` (`transcong`: opt-in) | warn |
 | `laws`        | (`coverage`, `closed`: opt-in)                                         | warn    |
 | `pedantic`    | `foreign` `strict` `fuel` `index` `rewalk` `tail`                      | off     |
 
@@ -107,6 +107,7 @@ The stable codes, assigned once (do not renumber):
 | | | U021 | `program` | S013 | `numeral` |
 | | | | | S014 | `glyph` |
 | | | | | S015 | `rebind` |
+| | | | | S017 | `longhand` |
 
 Letters: `C` correctness, `U` suspicious, `S` style, `L` laws, `P` pedantic,
 for the group a rule had when its code was assigned. A code names the rule,
@@ -274,7 +275,9 @@ statement.
   let that ends in `=>` they are the lambda's body and use its parameters.
   Exempt: pattern binders
   (naming every field of `Tok{k, t, l, c}` reads better than `_`), names
-  starting with `_`, erased parameters (`-x`),
+  starting with `_` (renaming an unread `done : Unit <- m` to `_done` only
+  trades this finding for `longhand`'s: write the bare step `m`), erased
+  parameters (`-x`),
   a law's `for` names, every parameter of a def written with no type
   (`def f(x, y):`), which fills the law named f (the law says how many there
   are, so one the proof does not need cannot be dropped), and every parameter
@@ -723,6 +726,27 @@ statement.
   inside brackets. A law file or a proof file is exempt. Measured over 419
   public repos: 186 findings in 24 of them; of 30 read by hand, every one is
   the exact rewrite.
+- `longhand` — a line of a do block that spells out what the block does by
+  itself. Under any `do M<..>:` with two statements or more, it reports two
+  kinds of line, on the line's first token. A step that binds nothing:
+  `Unit <- m`, `_ : Unit <- m`, or `_x : Unit <- m` for any name that starts
+  with `_`, anywhere but last. The block runs m and hands nothing on: write
+  `m`. A pure that ends the block: `M.pure(T, v)` as the last line under
+  `do M<T>:`, the header's own types before v. Write `return v`. Each is the
+  same term as the short line, in every monad (bend 2.0.41 compiles both to
+  the same JS, and `{==}` proves them equal), and the short line has no
+  binder and no type for the reader to check against the header. This is a
+  choice of house style, not a defect: Bend's own demos still write
+  `Unit <- m` more often than the bare step (71 times against 6), and its
+  guide shows both ends of a block. Left alone: a step whose name does not
+  start with `_` (`unused` reports one that nobody reads) or whose type is
+  not Unit, a step whose `_x` comes again further down in its block (a line
+  there may read it), the last line of a block that `rebind` reports, a pure
+  at other types than the header's, a block of one statement, and a do block
+  inside brackets. A law file or a proof file is exempt. Measured over 539
+  public repos, leaving out their tests, generated files, proofs and copies
+  of a file: 6,434 findings in 102 of them; of 30 read by hand, every one is
+  the exact rewrite.
 - `escape` — `\0` then a digit in a literal (`"\033"`). Bend has no octal
   escape: that is NUL followed by the digits. Write `\u{1B}`.
 - `strings` (perf) — a `match` over string-literal arms totalling more than 64
@@ -895,7 +919,7 @@ keeps the style, not by whether every finding is a defect. What they cover, and 
 | find where things are | `space` `wrap`, and `bolt format` | mechanical: one layout, a bounded width |
 | learn what an item is for | `doc` | a comment; measured, they are real ones |
 | carry a name in their head | `reach` | a name, or a shorter def |
-| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` `rebind` (`transcong`: opt-in) | the plain word, the same value |
+| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` `rebind` `longhand` (`transcong`: opt-in) | the plain word, the same value |
 | trust a suppression | `noqa` | delete the stale comment |
 | hold a whole def in their head | `arity` `length` `depth` | a type for what travels together; a helper |
 
