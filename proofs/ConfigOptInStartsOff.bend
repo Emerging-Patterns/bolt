@@ -103,5 +103,7 @@ def Laws.opt_in_rules(n):
       {==}
     case 40n:
       {==}
-    case 41n+_:
+    case 41n:
+      {==}
+    case 42n+_:
       {==}

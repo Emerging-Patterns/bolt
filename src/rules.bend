@@ -53,6 +53,7 @@ import ./rules/style/glyph.bend as Glyph
 import ./rules/style/rebind.bend as Rebind
 import ./rules/style/unpack.bend as Unpack
 import ./rules/style/longhand.bend as Longhand
+import ./rules/style/synonym.bend as Synonym
 import ./rules/correctness/escape.bend as Escape
 import ./rules/correctness/underflow.bend as Underflow
 import ./rules/perf/strings.bend as Strings
@@ -107,6 +108,7 @@ type Which is Data:
   WRebind{}
   WUnpack{}
   WLonghand{}
+  WSynonym{}
   WEscape{}
   WUnderflow{}
   WStrings{}
@@ -185,6 +187,8 @@ def on.run(w: Which, +role: Role.Role, +src: Src.Src) -> List<&2, F.Finding>:
       Role.skip(role, _u => Unpack.check(src))
     case WLonghand{}:
       Longhand.check.role(role, src)
+    case WSynonym{}:
+      Synonym.check.role(role, src)
     case WEscape{}:
       Escape.check(src)
     case WUnderflow{}:
@@ -244,6 +248,7 @@ def on.plain() -> List<&2, Run>:
     Run{"rebind", WRebind{}},
     Run{"unpack", WUnpack{}},
     Run{"longhand", WLonghand{}},
+    Run{"synonym", WSynonym{}},
     Run{"escape", WEscape{}},
     Run{"underflow", WUnderflow{}},
     Run{"strings", WStrings{}},

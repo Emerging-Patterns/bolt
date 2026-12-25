@@ -100,6 +100,8 @@ def tune.none(w, _sets):
       {==}
     case Rules.WLonghand{}:
       {==}
+    case Rules.WSynonym{}:
+      {==}
     case Rules.WEscape{}:
       {==}
     case Rules.WUnderflow{}:

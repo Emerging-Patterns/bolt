@@ -76,7 +76,7 @@ unset group has its default. The groups:
 | `correctness` | `hole` `pick` `arms` `escape` `underflow` `setting`                    | error   |
 | `suspicious`  | `unused` `idle` `spare` `program` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
-| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` `unpack` `longhand` (`transcong`: opt-in) | warn |
+| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` `unpack` `longhand` `synonym` (`transcong`: opt-in) | warn |
 | `laws`        | (`coverage`, `closed`: opt-in)                                         | warn    |
 | `pedantic`    | `foreign` `strict` `fuel` `index` `rewalk` `tail`                      | off     |
 
@@ -109,6 +109,7 @@ The stable codes, assigned once (do not renumber):
 | | | | | S015 | `rebind` |
 | | | | | S016 | `unpack` |
 | | | | | S017 | `longhand` |
+| | | | | S018 | `synonym` |
 
 Letters: `C` correctness, `U` suspicious, `S` style, `L` laws, `P` pedantic,
 for the group a rule had when its code was assigned. A code names the rule,
@@ -780,6 +781,33 @@ statement.
   public repos, leaving out their tests, generated files, proofs and copies
   of a file: 6,434 findings in 102 of them; of 30 read by hand, every one is
   the exact rewrite.
+- `synonym` — a call of a `String` def that Base has a shorter name for:
+  `String.split(x, '\n')` is `String.lines(x)`, and `String.join(xs, "")` is
+  `String.concat(xs)`. The newline may be written `Chr{10}` too, and the empty
+  text `SNil{}`; the first argument may be anything. One finding, on the call's
+  name. `String.lines` is defined as that split, so it keeps a last empty line
+  and a `"\r"`, as the split does. `String.concat` gives the join's text for
+  every list, but bend does not see the two as one term: a proof that computes
+  through the join on unknown strings may stop checking, and so may a type
+  inside a body that holds the call, which tokens cannot tell from other code.
+  None was found in public code, where 7 of the 96 law and proof files that
+  reach such a call could be checked. The case for both is the plainer word,
+  not speed. Left alone: any other last argument, a name for the newline too; a
+  file that imports a module as `String` or does not import Base; the shape in
+  a string or a comment; a def's header, through the `:` that ends it, where a
+  call stands in a type; what `underflow` leaves alone in any def,
+  `{a == b : T}`, a `%` rewrite and the arguments of `Equal.*` and
+  `Empty.absurd`; and replacements in one another.
+  `String.join(String.split(x, c), r)` is x with every c replaced by r, and
+  where x opens with such a replacement too the calls read as steps that are
+  alike. A replacement alone is reported: `String.join(String.lines(s), " ")`
+  reads well. `glyph` reports the `Chr{10}` in some of these calls as well, and
+  the shorter name settles both. Exempt as `numeral` is: a law file, a proof
+  file, a `law` and a def that is a proof. Measured over 539 public repos,
+  leaving out their tests, generated files, proofs and copies of a file: 312
+  findings in 53 of them. Of 110 read by hand the rewrite is exact at every
+  one; at four, what is split is not the lines of a text but parts the program
+  had joined itself.
 - `escape` — `\0` then a digit in a literal (`"\033"`). Bend has no octal
   escape: that is NUL followed by the digits. Write `\u{1B}`.
 - `underflow` — a U32 difference floored at 0, or tested against 0, after it
@@ -975,7 +1003,7 @@ keeps the style, not by whether every finding is a defect. What they cover, and 
 | find where things are | `space` `wrap`, and `bolt format` | mechanical: one layout, a bounded width |
 | learn what an item is for | `doc` | a comment; measured, they are real ones |
 | carry a name in their head | `reach` | a name, or a shorter def |
-| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` `rebind` `unpack` `longhand` (`transcong`: opt-in) | the plain word, the same value |
+| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` `rebind` `unpack` `longhand` `synonym` (`transcong`: opt-in) | the plain word, the same value |
 | trust a suppression | `noqa` | delete the stale comment |
 | hold a whole def in their head | `arity` `length` `depth` | a type for what travels together; a helper |
 
