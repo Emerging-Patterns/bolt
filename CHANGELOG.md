@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.84.0](https://github.com/Emerging-Patterns/bolt/compare/v1.83.0...v1.84.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **syntax:** a constructor may start small or be dotted ([#460](https://github.com/Emerging-Patterns/bolt/issues/460)) ([0f03329](https://github.com/Emerging-Patterns/bolt/commit/0f033297bef69b6be8d60c072e7d9e8d53ace565))
+
 ## [1.83.0](https://github.com/Emerging-Patterns/bolt/compare/v1.82.0...v1.83.0) (2026-12-25)
 
 
