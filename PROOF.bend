@@ -41,6 +41,7 @@ import ./proofs/ConfigNearestFileGrades.bend as PConfigNearestFileGrades
 import ./proofs/ConfigOptInStartsOff.bend as PConfigOptInStartsOff
 import ./proofs/ConfigUnknownLevelIsError.bend as PConfigUnknownLevelIsError
 import ./proofs/ConfigUnknownSettingsFound.bend as PConfigUnknownSettingsFound
+import ./proofs/ConstructorsHaveAnyName.bend as PConstructorsHaveAnyName
 import ./proofs/ExitOnError.bend as PExitOnError
 import ./proofs/LastLineSummary.bend as PLastLineSummary
 import ./proofs/LevelOwn.bend as PLevelOwn

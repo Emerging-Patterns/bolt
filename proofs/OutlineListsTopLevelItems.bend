@@ -395,7 +395,7 @@ law ol.ctor:
 
 def ol.ctor(text, n, out):
   ol.ctor.stop(
-    Bool.not(Bool.and(Outline.starts_upper(Outline.lstrip(text)), String.contains(Outline.lstrip(text), "{"))),
+    Bool.not(Outline.ctor.opens(String.to_list(Outline.lstrip(text)), Outline.HStart{})),
     Outline.name(Outline.lstrip(text)), n, Outline.lstrip(text), out)
 
 # an indented line opens nothing

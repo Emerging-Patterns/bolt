@@ -113,18 +113,6 @@ law aliases_take_named_imports:
       Outline.Item{k, nm, l, s, d, p} <> Outline.aliases(t, prefix), Outline.aliases(t, prefix))
     : List<&2, Outline.Item>}
 
-# LAW: a text starts with a capital when its first char is one
-law starts_upper_first_char:
-  for c: Char
-  for t: List<&2, Char>
-  {Outline.starts_upper.of(c <> t) == Char.is_upper(c) : Bool}
-
-# LAW: no chars start with no capital
-law starts_upper_needs_a_char:
-  for cs: List<&2, Char>
-  for e: {List.is_empty(&2, Char, cs) == True{} : Bool}
-  {Outline.starts_upper.of(cs) == False{} : Bool}
-
 # LAW: a header line ends in `:` when its last token that is not a space or a
 # comment is one: each such token decides afresh, and a space or a comment
 # keeps what was decided

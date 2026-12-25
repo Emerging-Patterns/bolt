@@ -271,20 +271,48 @@ def import_item(+s: String, n: U32, doc: String) -> Maybe<&2, Item>:
 def def_name(+s: String) -> String:
   name(Bool.pick(String, String.starts_with(s, "@"), String.drop(s, 12n), String.drop(s, 4n)))
 
-def starts_upper.of(cs: List<&2, Char>) -> Bool:
-  match cs:
-    case Con{c, t}:
-      Char.is_upper(c)
-    case Nil{}:
+# how much of a constructor's line has been read: nothing, some of its name,
+# the spaces after it, its `{` (it is one), or something else (it is not)
+type Head is Data:
+  HStart{}
+  HName{}
+  HGap{}
+  HCtor{}
+  HOther{}
+
+# what a char that ends a name says: `{` opens the constructor's fields, and
+# spaces may stand before it
+def ctor.past(+h: Char) -> Head:
+  Bool.pick(Head, Char.is_eq(h, '{'), HCtor{}, Bool.pick(Head, Char.is_eq(h, ' '), HGap{}, HOther{}))
+
+# one more char of the line
+def ctor.step(st: Head, +h: Char) -> Head:
+  match st:
+    case HStart{}:
+      Bool.pick(Head, name.stop(h), HOther{}, HName{})
+    case HName{}:
+      Bool.pick(Head, name.stop(h), ctor.past(h), HName{})
+    case HGap{}:
+      ctor.past(h)
+    case other:
+      other
+
+# does a line open a constructor: a name of any case, dotted or not, then
+# `{`? st: what was read before cs
+def ctor.opens(cs: List<&2, Char>, st: Head) -> Bool:
+  match cs st:
+    case _cs HCtor{}:
+      True{}
+    case _cs HOther{}:
       False{}
+    case Nil{} _st:
+      False{}
+    case Con{h, t} other:
+      ctor.opens(t, ctor.step(other, h))
 
-# does the text start with a capital?
-def starts_upper(s: String) -> Bool:
-  starts_upper.of(String.to_list(s))
-
-# an indented line of a type block: `Ctor{..}`
+# an indented line of a type block: `Ctor{..}`, `ctor{..}`, `Of.ctor{..}`
 def ctor.of(+t: String, n: U32) -> Maybe<&2, Item>:
-  Lazy.stop(Maybe<&2, Item>, Bool.not(Bool.and(starts_upper(t), String.contains(t, "{"))), None{},
+  Lazy.stop(Maybe<&2, Item>, Bool.not(ctor.opens(String.to_list(t), HStart{})), None{},
     _u => Some{Item{ICtor{}, name(t), n, t, "", ""}})
 
 # an indented line of a type block as a constructor item, when it is one

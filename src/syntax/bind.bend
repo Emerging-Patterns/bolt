@@ -467,7 +467,7 @@ def out_of(w: W) -> Out:
 # rest of the chain. What each step does -- the mode it reads the rest in,
 # whether it binds or uses a name, which environment it passes on -- is
 # decided by the plain defs below, from the mode, the head and a peek at the
-# rest. The forms that need a peek (`K{..}`, `op name`, `x =>`, `@x:`, `&x:`)
+# rest. The forms that need a peek (`K{..}`, `k{..}`, `op name`, `x =>`, `@x:`, `&x:`)
 # read the rest from where they are, and a name the form already bound is
 # stepped over in MSkip.
 
@@ -484,6 +484,14 @@ def plan.group(rest: Tree.Node) -> Bool:
   match rest:
     case Tree.NCons{Tree.Group{_o, _g, _cl}, _r}:
       True{}
+    case _other:
+      False{}
+
+# does the chain start with a `{..}` group?
+def plan.built(rest: Tree.Node) -> Bool:
+  match rest:
+    case Tree.NCons{h, _r}:
+      Tree.opens(h, "{")
     case _other:
       False{}
 
@@ -585,6 +593,8 @@ def plan.lmode(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Mode:
       MTele{kind}
     case MTeleType{+kind} Lex.TAll{}:
       Bool.pick(Mode, plan.typed(rest, False{}), MSkip{MTeleType{kind}}, MTeleType{kind})
+    case MLhs{+outer, kind} Lex.TName{}:
+      Bool.pick(Mode, plan.built(rest), MLhs{outer, KPat{}}, MLhs{outer, kind})
     case MLhs{+outer, kind} Lex.TUpper{}:
       Bool.pick(Mode, plan.group(rest), MLhs{outer, KPat{}}, MLhs{outer, kind})
     case MLhs{+outer, kind} Lex.TDotted{}:
@@ -628,7 +638,11 @@ def plan.after(mode: Mode, k: Lex.TokKind, +t: String, +rest: Tree.Node) -> Mode
 # does a leaf of kind k record a binder?
 def plan.rec(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
   match mode k:
+    case MCtor{} Lex.TName{}:
+      True{}
     case MCtor{} Lex.TUpper{}:
+      True{}
+    case MCtor{} Lex.TDotted{}:
       True{}
     case MName{} Lex.TName{}:
       True{}
@@ -647,7 +661,7 @@ def plan.rec(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
     case MLhs{_outer, _kind} Lex.TUpper{}:
       Bool.not(plan.group(rest))
     case MLhs{_outer, _kind} Lex.TName{}:
-      True{}
+      Bool.not(plan.built(rest))
     case MTerm{} Lex.TName{}:
       plan.lam(rest)
     case MTerm{} Lex.TAll{}:
@@ -677,6 +691,8 @@ def plan.use(mode: Mode, k: Lex.TokKind, +rest: Tree.Node) -> Bool:
       True{}
     case MTeleType{_kind} Lex.TDotted{}:
       True{}
+    case MLhs{_outer, _kind} Lex.TName{}:
+      plan.built(rest)
     case MLhs{_outer, _kind} Lex.TUpper{}:
       plan.group(rest)
     case MLhs{_outer, _kind} Lex.TDotted{}:
