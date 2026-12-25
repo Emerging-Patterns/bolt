@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.85.0](https://github.com/Emerging-Patterns/bolt/compare/v1.84.0...v1.85.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **syntax:** names bound on a wrapped line reach the lines after it ([#462](https://github.com/Emerging-Patterns/bolt/issues/462)) ([6b7fee6](https://github.com/Emerging-Patterns/bolt/commit/6b7fee661cd489c9af8393ca8634bc91309abc21))
+
 ## [1.84.0](https://github.com/Emerging-Patterns/bolt/compare/v1.83.0...v1.84.0) (2026-12-25)
 
 
