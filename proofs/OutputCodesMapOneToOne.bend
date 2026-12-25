@@ -2,7 +2,7 @@
 import Base
 import ../laws/OutputCodesMapOneToOne.bend as Laws
 
-# one arm per row of the code table (40), each checked by evaluation, and one
+# one arm per row of the code table (41), each checked by evaluation, and one
 # past its end, where both sides are none: a new rule is a new arm here
 def Laws.slug_finds_row(n):
   match n:
@@ -86,7 +86,9 @@ def Laws.slug_finds_row(n):
       {==}
     case 39n:
       {==}
-    case 40n+_p:
+    case 40n:
+      {==}
+    case 41n+_p:
       {==}
 
 # the same arms, looked up by code
@@ -172,5 +174,7 @@ def Laws.code_finds_row(n):
       {==}
     case 39n:
       {==}
-    case 40n+_p:
+    case 40n:
+      {==}
+    case 41n+_p:
       {==}

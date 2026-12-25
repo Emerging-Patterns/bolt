@@ -76,7 +76,7 @@ unset group has its default. The groups:
 | `correctness` | `hole` `pick` `arms` `escape` `underflow` `setting`                    | error   |
 | `suspicious`  | `unused` `idle` `spare` `program` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
-| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` `longhand` (`transcong`: opt-in) | warn |
+| `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` `unpack` `longhand` (`transcong`: opt-in) | warn |
 | `laws`        | (`coverage`, `closed`: opt-in)                                         | warn    |
 | `pedantic`    | `foreign` `strict` `fuel` `index` `rewalk` `tail`                      | off     |
 
@@ -107,6 +107,7 @@ The stable codes, assigned once (do not renumber):
 | | | U021 | `program` | S013 | `numeral` |
 | | | | | S014 | `glyph` |
 | | | | | S015 | `rebind` |
+| | | | | S016 | `unpack` |
 | | | | | S017 | `longhand` |
 
 Letters: `C` correctness, `U` suspicious, `S` style, `L` laws, `P` pedantic,
@@ -458,10 +459,11 @@ statement.
   third `match` inside two. A line an expression wraps onto is no level,
   and a block inside brackets is not read. A bolt.bend sets another limit
   with `def arity_max() -> U32`, `def length_max()` or `def depth_max()`.
-  The fixes are structural, so no spelling buys them: parameters that
-  travel together become one value of a type, and a step of a long def or
-  the inner match of a deep one becomes a helper. A law file, a proof file
-  and a def that is a proof are left alone. `length` does not measure a
+  The fixes are structural: parameters that travel together become one value
+  of a type, and a step of a long def or the inner match of a deep one
+  becomes a helper. A let in place of a match with one arm also saves two
+  levels, and `unpack` reports a stack of such matches. A law file, a proof
+  file and a def that is a proof are left alone. `length` does not measure a
   table: a def whose body is one `match` with nothing under it but `case`
   arms, each holding at most one statement, which opens no block (an
   opcode dispatch, a glyph for each character), or whose body is one `[..]`
@@ -726,6 +728,37 @@ statement.
   inside brackets. A law file or a proof file is exempt. Measured over 419
   public repos: 186 findings in 24 of them; of 30 read by hand, every one is
   the exact rewrite.
+- `unpack` — a stack of matches with one arm: a `match x:` whose only arm
+  takes x apart, by a constructor (`case P{..}:`) or as a tuple
+  (`case (a, b):`), and opens with another match like it, wherever the lines
+  break. One finding for the whole stack, on its outermost `match`.
+
+  ```bend
+  def total(t: Tally) -> U32:
+    match t:
+      case Tally{votes, spare}:
+        match votes:
+          case Votes{yes, no}:
+            (yes + no + spare : U32)
+  ```
+
+  A match asks its reader to look for the other cases, and here there are
+  none. Write lets, `Tally{votes, spare} = t` and `Votes{yes, no} = votes`
+  under it: each saves a line and two levels. They are the same term, since
+  bend reads a destructuring let as a match with one arm (bend 2.0.41 emits
+  the same JS and C for both). Whose arm a `case` is its column says, as it
+  does to bend, so `case A{x}: 1 case B{y}: 2` on one line is two arms. Left
+  alone: a match with one arm by itself, which more repos write than the let;
+  a match with two arms or more, with none (on a type with no values) or on
+  several values; an arm that only names the value (`case n:`) or opens with
+  anything else; a name in brackets of its own (`match (x):`), which nobody
+  writes; and what stands inside brackets. A law file, a proof file and a def
+  that is a proof are exempt. Measured over 539 public repos, leaving out
+  their tests, generated files, proofs and copies of a file: 1,391 findings in
+  105 of them; of 30 read by hand, every one only takes values apart. Public
+  code takes one value after another apart in three ways, and the stack is the
+  least used (one `match a b:` with one case is in the most repos); Bend's own
+  demos hold some 490 destructuring lets and 4 matches with one arm.
 - `longhand` — a line of a do block that spells out what the block does by
   itself. Under any `do M<..>:` with two statements or more, it reports two
   kinds of line, on the line's first token. A step that binds nothing:
@@ -942,7 +975,7 @@ keeps the style, not by whether every finding is a defect. What they cover, and 
 | find where things are | `space` `wrap`, and `bolt format` | mechanical: one layout, a bounded width |
 | learn what an item is for | `doc` | a comment; measured, they are real ones |
 | carry a name in their head | `reach` | a name, or a shorter def |
-| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` `rebind` `longhand` (`transcong`: opt-in) | the plain word, the same value |
+| decode a roundabout spelling | `blank` `negate` `numeral` `glyph` `rebind` `unpack` `longhand` (`transcong`: opt-in) | the plain word, the same value |
 | trust a suppression | `noqa` | delete the stale comment |
 | hold a whole def in their head | `arity` `length` `depth` | a type for what travels together; a helper |
 
