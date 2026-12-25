@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.87.0](https://github.com/Emerging-Patterns/bolt/compare/v1.86.0...v1.87.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **syntax:** a name is not in scope in its own type ([#466](https://github.com/Emerging-Patterns/bolt/issues/466)) ([81c48b4](https://github.com/Emerging-Patterns/bolt/commit/81c48b4c74c74c4f6ae20a0615d3530a3b5a84dd))
+
 ## [1.86.0](https://github.com/Emerging-Patterns/bolt/compare/v1.85.0...v1.86.0) (2026-12-25)
 
 
