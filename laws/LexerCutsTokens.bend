@@ -6,7 +6,10 @@
 # number goes on through digits, dots and letters (`12n`, `1.5`). A string
 # goes on through everything until its closing quote ends it. A char literal
 # and a comment go on through everything but a newline. Spaces run together,
-# and so do operator chars and dots. A fresh token continues nothing.
+# and so do operator chars and dots, but for an `@`: it always starts a token,
+# so `->@x: A` and `<@x: A` hold the binder mark `@` as `-> @x: A` does, and
+# x is bound. An operator goes on after its `@`, for the marks `@+` and `@-`.
+# A fresh token continues nothing.
 import Base
 import ../src/syntax/lex.bend as Lex
 
@@ -71,6 +74,20 @@ law continues_by_mode_and_class:
   for m: Lex.Mode
   for cls: Lex.Class
   {Lex.continues(m, cls) == lexes.continues(m, cls) : Bool}
+
+# LAW: an `@` ends the operator before it, whatever its text, and starts a
+# token of its own
+law at_starts_a_token:
+  for +kind: Lex.TokKind
+  for +line: U32
+  for +col: U32
+  for +sl: U32
+  for +sc: U32
+  for +buf: List<&2, Char>
+  for +toks: List<&2, Lex.Tok>
+  {Lex.step('@', Lex.St{Lex.InOp{}, kind, line, col, sl, sc, buf, toks})
+    == Lex.St{Lex.InOp{}, Lex.TOp{}, line, (col + 1 : U32), line, col, ['@'],
+      Lex.flush(kind, sl, sc, buf, toks)} : Lex.St}
 
 # LAW: an operator's kind is read off its whole text
 law operator_kind_by_text:
