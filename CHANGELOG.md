@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.81.0](https://github.com/Emerging-Patterns/bolt/compare/v1.80.0...v1.81.0) (2026-12-25)
+
+
+### Features
+
+* **rules:** longhand (S017), a do block line that spells out what the block already does ([#452](https://github.com/Emerging-Patterns/bolt/issues/452)) ([488df07](https://github.com/Emerging-Patterns/bolt/commit/488df078d7700ef9c46f42ef416b39368aa5c998))
+* **rules:** underflow (C012), a U32 difference checked after it has wrapped ([31e7187](https://github.com/Emerging-Patterns/bolt/commit/31e718787a9e68bc3db7c3520fcbb7c5acb1f838))
+* **rules:** underflow (C012), a U32 difference checked against 0 after it wrapped ([#454](https://github.com/Emerging-Patterns/bolt/issues/454)) ([31e7187](https://github.com/Emerging-Patterns/bolt/commit/31e718787a9e68bc3db7c3520fcbb7c5acb1f838))
+
 ## [1.80.0](https://github.com/Emerging-Patterns/bolt/compare/v1.79.0...v1.80.0) (2026-12-24)
 
 
