@@ -100,6 +100,8 @@ def tune.none(w, _sets):
       {==}
     case Rules.WEscape{}:
       {==}
+    case Rules.WUnderflow{}:
+      {==}
     case Rules.WStrings{}:
       {==}
     case Rules.WArms{}:

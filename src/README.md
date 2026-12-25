@@ -73,7 +73,7 @@ unset group has its default. The groups:
 
 | group         | rules                                                                  | default |
 |---------------|------------------------------------------------------------------------|---------|
-| `correctness` | `hole` `pick` `arms` `escape` `setting`                                | error   |
+| `correctness` | `hole` `pick` `arms` `escape` `underflow` `setting`                    | error   |
 | `suspicious`  | `unused` `idle` `spare` `program` `eager` `concat` `fromrev` `prefix` `empty` (`thunk`: opt-in) | warn |
 | `perf`        | `strings`                                                              | warn    |
 | `style`       | `doc` `space` `wrap` `reach` `arity` `length` `depth` `noqa` `blank` `negate` `numeral` `glyph` `rebind` `longhand` (`transcong`: opt-in) | warn |
@@ -95,7 +95,7 @@ The stable codes, assigned once (do not renumber):
 | C009 | retired | U009 | retired | L003 | retired |
 | C010 | `foreign` | U010 | retired | L004 | retired |
 | C011 | `setting` | U011 | `rewalk` | L005 | retired |
-| | | U012 | retired | P001 | `tail` |
+| C012 | `underflow` | U012 | retired | P001 | `tail` |
 | | | U013 | retired | S007 | `blank` |
 | | | U014 | retired | | |
 | | | U015 | `thunk` | S008 | `reach` |
@@ -749,6 +749,29 @@ statement.
   the exact rewrite.
 - `escape` — `\0` then a digit in a literal (`"\033"`). Bend has no octal
   escape: that is NUL followed by the digits. Write `\u{1B}`.
+- `underflow` — a U32 difference floored at 0, or tested against 0, after it
+  has wrapped. A U32 is never below 0: where a is below b, `(a - b : U32)`
+  wraps, and `(3 - 5 : U32)` is 4294967294. So `U32.max((a - b : U32), 0)` is
+  only the difference again, and `(a - b < 0 : U32)` is False for every a and
+  b. A difference is `a - b` or `U32.sub(a, b)`, in any brackets, a and b one
+  operand each and not both numbers. The floor is `U32.max` of a difference d
+  and 0, in either order; the tests are `U32.is_lt(d, 0)`, `U32.is_ge(d, 0)`,
+  `U32.is_gt(0, d)` and `U32.is_le(0, d)`, by name or by sign, a sign only in
+  brackets that say `: U32`. One finding, on the word or the sign, with the
+  line that was meant. Floor first: `(U32.max(a, b) - b : U32)`, which reads b
+  twice, so where b is no number bind it with `+` on a line above (a `+` on a
+  parameter would change the type of the def); when only a is a number,
+  `(a - U32.min(b, a) : U32)`. Or test the two: `U32.is_lt(a, b)`. Deleting the
+  floor silences the finding and keeps the wrong number. Left alone: a test the
+  other way round (`(a - b > 0 : U32)` can fail), any other limit, a floor on a
+  value that is no difference, `a - b - c`, an operand in brackets that say no
+  type (`((x + 1) - b : U32)`), a test beside an `&&`, a `Nat`, whose
+  difference stops at 0, and a 0 or a difference behind a name. Exempt: a law
+  file, a proof file, a `law`, a def that is a proof, and in any def
+  `{a == b : T}`, a `%` rewrite and the arguments of `Equal.*` and
+  `Empty.absurd`. Measured over 539 public repos, leaving out their tests,
+  generated files, proofs and copies of a file: 6 findings in 3 of them, all
+  read by hand, each a check that comes too late.
 - `strings` (perf) — a `match` over string-literal arms totalling more than 64
   characters: the time and memory of a check and of a build grow with the
   characters (bend 2.0.40, a native build: 45 chars cost 0.9 s and 0.20 GB,
