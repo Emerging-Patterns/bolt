@@ -104,16 +104,6 @@ def Laws.starting_takes_first_of_each_name(k, nm, l, s, d, p, t, prefix, qual, s
 def Laws.aliases_take_named_imports(_k, _nm, _l, _s, _d, _p, _t, _prefix):
   {==}
 
-def Laws.starts_upper_first_char(_c, _t):
-  {==}
-
-def Laws.starts_upper_needs_a_char(cs, e):
-  match cs:
-    case Nil{}:
-      {==}
-    case Con{_h, _t}:
-      Empty.absurd({Outline.starts_upper.of(cs) == False{} : Bool}, M1.false_true(e))
-
 def Laws.ends_colon_last_significant(_kk, _tx, _ln, _cl, _t, _prev):
   {==}
 

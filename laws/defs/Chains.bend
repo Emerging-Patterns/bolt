@@ -45,6 +45,14 @@ def chains.is_group(f: Front) -> Bool:
     case _other:
       False{}
 
+# does the chain start with a group that opens with this bracket?
+def chains.opens(rest: Tree.Node, +o: String) -> Bool:
+  match rest:
+    case Tree.NCons{Tree.Group{Lex.Tok{_k, t, _l, _c}, _g, _cl}, _r}:
+      String.eq(t, o)
+    case _other:
+      False{}
+
 # is the chain a node and the rest of a chain?
 def chains.is_cons(n: Tree.Node) -> Bool:
   match n:

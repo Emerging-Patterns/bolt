@@ -56,6 +56,7 @@ import ./laws/ConfigNearestFileGrades.bend as ConfigNearestFileGrades
 import ./laws/ConfigOptInStartsOff.bend as ConfigOptInStartsOff
 import ./laws/ConfigUnknownLevelIsError.bend as ConfigUnknownLevelIsError
 import ./laws/ConfigUnknownSettingsFound.bend as ConfigUnknownSettingsFound
+import ./laws/ConstructorsHaveAnyName.bend as ConstructorsHaveAnyName
 import ./laws/ExitOnError.bend as ExitOnError
 import ./laws/LastLineSummary.bend as LastLineSummary
 import ./laws/LevelOwn.bend as LevelOwn
