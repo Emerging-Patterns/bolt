@@ -74,6 +74,8 @@ import ./proofs/BinderReadsLinesThatGoOn.bend as PBinderReadsLinesThatGoOn
 import ./proofs/BinderReadsOneLineCases.bend as PBinderReadsOneLineCases
 import ./proofs/BinderFindsPositions.bend as PBinderFindsPositions
 import ./proofs/OutlineLooksUpItems.bend as POutlineLooksUpItems
+import ./proofs/ExplainRetainsReport.bend as PExplainRetainsReport
+import ./proofs/ExplainTracksArgumentPath.bend as PExplainTracksArgumentPath
 import ./proofs/LexerCutsTokens.bend as PLexerCutsTokens
 import ./proofs/TreeReadsStatements.bend as PTreeReadsStatements
 import ./proofs/WordFindsNameAtCursor.bend as PWordFindsNameAtCursor
