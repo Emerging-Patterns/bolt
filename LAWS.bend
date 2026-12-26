@@ -10,6 +10,8 @@
 #
 # These laws are what main.bend does with a Stop: main.bend only does what
 # Args.out decides (laws/ states that decision for every argv). A text
+import ./laws/CheckerProfiles.bend as CheckerProfiles
+import ./laws/CheckerProfileRows.bend as CheckerProfileRows
 # goes to its stream, and a code exits as it says: src/stop.bend's say and
 # leave, which main.bend calls.
 #

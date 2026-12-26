@@ -10,6 +10,8 @@ import ./proofs/SayPage.bend as PSayPage
 import ./proofs/CheckerReadsBendOutput.bend as PCheckerReadsBendOutput
 import ./proofs/CliAcceptsDocumentedForms.bend as PCliAcceptsDocumentedForms
 import ./proofs/CliDashHelp.bend as PCliDashHelp
+import ./proofs/CheckerProfiles.bend as CheckerProfiles
+import ./proofs/CheckerProfileRows.bend as CheckerProfileRows
 import ./proofs/CliReadsArgumentsAfterProgram.bend as PCliReadsArgumentsAfterProgram
 import ./proofs/CliVersion.bend as PCliVersion
 import ./proofs/CliVersionExits.bend as PCliVersionExits
