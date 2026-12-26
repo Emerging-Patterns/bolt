@@ -18,34 +18,41 @@ written in Bend, with a VS Code extension.
 ## Install
 
 bolt needs Bend 2.0.38 or later (its runtime options go between `+RTS` and
-`-RTS`); it is built and checked on Bend 2.0.41, the version `flake.lock`
-pins. Any install of it will do: the one
+`-RTS`); it is built and checked on the Bend [flake.nix](flake.nix) pins.
+Any install of it will do: the one
 `curl -fsSL https://bend-lang.com/install.sh | sh` installs, one from nix, or
 one built from source. You do not need ez or nix. Building bolt needs clang
 14+ as well, since bolt is one native binary. `bolt lsp` runs
 the `bend` on your PATH, so that `bend` is the one to keep at the tested
 version.
 
-With an installed `bend` and nothing else, build bolt v1.17.0 from the Bend
-hub, where it is published as `bolt@1.17.0.0`. Put this in `t.bend`:
+With an installed `bend` and nothing else, build bolt from the Bend hub,
+where every release is published. Put this in `t.bend`:
 
+<!-- x-release-please-start-version -->
 ```bend
-import bolt@1.17.0.0/main.bend as Bolt
+import bolt@1.88.0.0/main.bend as Bolt
 
 def main() -> IO(Unit):
   Bolt.main()
 ```
+<!-- x-release-please-end -->
 
 and build it:
 
+<!-- x-release-please-start-version -->
 ```
 bend t.bend -o bolt                      # fetches bolt and its libraries from the hub
-./bolt --version                         # bolt 1.17.0
+./bolt --version                         # bolt 1.88.0
 ```
+<!-- x-release-please-end -->
 
 There is no install step: `bend` fetches the package on the first build.
-`bolt@1.17.0.0` resolves to `0x925a781ce1187774553f425315592b66`, and
-`import 0x925a781ce1187774553f425315592b66/main.bend` pins it by content.
+
+<!-- x-release-please-start-version -->
+To pin it by content instead, import `0x<hash>/main.bend`, with the hash
+<https://hub.bend-lang.com/name/bolt@1.88.0.0> answers with.
+<!-- x-release-please-end -->
 
 Or from a clone, at the head of `main`:
 
