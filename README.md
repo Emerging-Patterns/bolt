@@ -9,7 +9,7 @@ written in Bend, with a VS Code extension.
   which rules, and how hard (off, warn, error), oxlint-style by group.
 - `bolt format` formats the files (`--check`: list the ones it would
   change, and exit 1 if any).
-- `bolt lsp` is the language server: the checker's errors on open and save,
+- `bolt lsp` checks unsaved documents and their local imports, with
   bolt's findings as you type, hover, go-to-definition, symbols, completion,
   references, rename and semantic tokens.
 - [editors/vscode](editors/vscode/) is the VS Code extension: highlighting,

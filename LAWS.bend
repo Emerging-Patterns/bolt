@@ -147,6 +147,9 @@ import ./laws/RoleHole.bend as RoleHole
 import ./laws/RoleHoleExempt.bend as RoleHoleExempt
 import ./laws/RoleIndex.bend as RoleIndex
 import ./laws/RoleLawFileNamed.bend as RoleLawFileNamed
+import ./laws/SnapshotPrefersBuffers.bend as SnapshotPrefersBuffers
+import ./laws/SnapshotNormalizesPaths.bend as SnapshotNormalizesPaths
+import ./laws/ProofFollowupPreservesDiagnostics.bend as ProofFollowupPreservesDiagnostics
 import ./laws/RoleLawsNamed.bend as RoleLawsNamed
 import ./laws/RoleNamedFirst.bend as RoleNamedFirst
 import ./laws/RoleReach.bend as RoleReach

@@ -1,7 +1,7 @@
 # lsp
 
-A language server for Bend, written in Bend: the real checker's errors on open
-and save, and hover, go-to-definition, document symbols and completion as you type.
+A language server for Bend, written in Bend: the real checker's errors on open,
+change and save, and hover, go-to-definition, document symbols and completion as you type.
 
 ```
 bend main.bend -o bin/bolt.bin   # from the repo root; clang 14 is enough
@@ -34,8 +34,9 @@ transport:
 | `files/` — a file's text by path; where Base lives; the working directory | `disk` | any `Files` record |
 
 The checker, a path's diagnostics, is passed in too, as `checker/answer.bend`'s
-`Checker` record. It has one implementation: `checker/bend.bend`'s `service`,
-a foreign effect (`exec.c`, `exec.js`) running `bend <path> --check-only`.
+`Checker` record. The disk service checks files by path. The live service
+mirrors the local import closure under a private temporary directory and runs
+`bend <path> --check-only`.
 The loop never imports it, so `LAWS.bend`'s proofs load no foreign code (bend
 2.0.32's verdict fails a proof that does, imports included).
 
@@ -66,15 +67,20 @@ so navigation works in files that do not check, and sees unsaved edits.
   them: its TODOs are reported only while that `PROOF.bend` does not check clean.
 - One error per run, a line and no columns: a diagnostic covers its line. An
   error inside an import lands on line 0, naming where it is.
-- The checker reads the file and its imports from disk, so its errors follow
-  open and save, not unsaved edits.
+- The live service checks full-document changes synchronously. Open buffers
+  override disk in the local import graph. Named packages and Base use the
+  configured library and compiler. On each event the server rechecks the
+  other open documents and republishes changed errors, including on close.
+  This can be slow with many open files. The snapshot follows lexical local
+  imports and does not emulate symlink aliases or unsaved package-store edits.
+  Normal completion removes the private copies.
 
 [bolt](../)'s findings ride along, source `bolt(group:slug)` and code the
 stable id (`bolt(style:wrap)`, `S003`),
 each at the level the nearest `bolt.bend` gives its rule: errors as severity
 1, warnings as 2, off ones dropped. The linter is pure, so it runs on the
 text the editor shows: findings follow every edit, and each publish carries
-the checker's last errors with the linter's current findings. The bolt.bend
+the checker's current errors together with the linter's findings. The bolt.bend
 candidates are the CLI's for the same path and working directory, so the
 findings are exactly what `bolt <path>` grades for that file and text
 (`laws/LspDiagnosticsMatchCli.bend`). What open, change, save and close
