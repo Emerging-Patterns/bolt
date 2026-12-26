@@ -173,6 +173,11 @@ import ./proofs/BinderTypesSeeOuterNames.bend as PBinderTypesSeeOuterNames
 import ./proofs/BinderIndexFindsItems.bend as PBinderIndexFindsItems
 import ./proofs/DocFlagsAnswerAsLines.bend as PDocFlagsAnswerAsLines
 import ./proofs/LexPositionsAreZeroBased.bend as PLexPositionsAreZeroBased
+import ./proofs/AgentActions.bend as PAgentActions
+import ./proofs/GoalDiscoveryStopsAtMatch.bend as PGoalDiscoveryStopsAtMatch
+import ./proofs/ProofActionBoundaries.bend as PProofActionBoundaries
+import ./proofs/LspProofActionsRequireId.bend as PLspProofActionsRequireId
+import ./proofs/IsolatedActions.bend as PIsolatedActions
 import ./proofs/LexRoundTripsText.bend as PLexRoundTripsText
 import ./proofs/NamesTakeTheirKind.bend as PNamesTakeTheirKind
 import ./proofs/MarkedArrowTerm.bend as PMarkedArrowTerm
