@@ -31,7 +31,7 @@ where every release is published. Put this in `t.bend`:
 
 <!-- x-release-please-start-version -->
 ```bend
-import bolt@1.88.0.0/main.bend as Bolt
+import bolt@1.89.0.0/main.bend as Bolt
 
 def main() -> IO(Unit):
   Bolt.main()
@@ -43,7 +43,7 @@ and build it:
 <!-- x-release-please-start-version -->
 ```
 bend t.bend -o bolt                      # fetches bolt and its libraries from the hub
-./bolt --version                         # bolt 1.88.0
+./bolt --version                         # bolt 1.89.0
 ```
 <!-- x-release-please-end -->
 
@@ -51,7 +51,7 @@ There is no install step: `bend` fetches the package on the first build.
 
 <!-- x-release-please-start-version -->
 To pin it by content instead, import `0x<hash>/main.bend`, with the hash
-<https://hub.bend-lang.com/name/bolt@1.88.0.0> answers with.
+<https://hub.bend-lang.com/name/bolt@1.89.0.0> answers with.
 <!-- x-release-please-end -->
 
 Or from a clone, at the head of `main`:
@@ -92,7 +92,7 @@ The VS Code extension, from the same checkout:
 
 ```
 cd editors/vscode && npm install && npx --yes @vscode/vsce package
-code --install-extension bolt-1.88.0.vsix   # x-release-please-version or: Extensions > ... > Install from VSIX
+code --install-extension bolt-1.89.0.vsix   # x-release-please-version or: Extensions > ... > Install from VSIX
 ```
 
 Over Remote-SSH, install it from the remote window, so it lands on the

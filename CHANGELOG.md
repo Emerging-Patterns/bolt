@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.89.0](https://github.com/Emerging-Patterns/bolt/compare/v1.88.0...v1.89.0) (2026-12-26)
+
+
+### Bug Fixes
+
+* **syntax:** an `@` ends the operator before it ([#470](https://github.com/Emerging-Patterns/bolt/issues/470)) ([a212057](https://github.com/Emerging-Patterns/bolt/commit/a212057c1e75bc745cb46e209b4b7a85b3e2303e))
+
 ## [1.88.0](https://github.com/Emerging-Patterns/bolt/compare/v1.87.0...v1.88.0) (2026-12-25)
 
 
