@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.91.0](https://github.com/Emerging-Patterns/bolt/compare/v1.90.0...v1.91.0) (2026-12-28)
+
+
+### Features
+
+* **deps:** shake 0.10.0, so a mistyped command names the one it is close to ([#480](https://github.com/Emerging-Patterns/bolt/issues/480)) ([e31c76a](https://github.com/Emerging-Patterns/bolt/commit/e31c76afe40615c09c8a7c5d83621995c88286d2))
+
 ## [1.90.0](https://github.com/Emerging-Patterns/bolt/compare/v1.89.0...v1.90.0) (2026-12-28)
 
 
