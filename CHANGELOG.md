@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.90.0](https://github.com/Emerging-Patterns/bolt/compare/v1.89.0...v1.90.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* **fmt:** keep the line breaks of a return type too wide for one line ([#478](https://github.com/Emerging-Patterns/bolt/issues/478)) ([6f87fe6](https://github.com/Emerging-Patterns/bolt/commit/6f87fe602a88452200a0038b3c2d9811110f9bab))
+
 ## [1.89.0](https://github.com/Emerging-Patterns/bolt/compare/v1.88.0...v1.89.0) (2026-12-26)
 
 
