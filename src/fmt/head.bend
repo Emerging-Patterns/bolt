@@ -9,9 +9,13 @@
 #     ) -> T:
 #
 # `(` ends the first line, each parameter has a line of its own, indented
-# two, and `)` opens the last line with the return type after it. A header
-# on one line that fits is left as it is, however many parameters it has. A
-# parameter list with no parameter in it is closed where it opens: `()`.
+# two, and `)` opens the last line with the return type after it. A return
+# type that would make that line wider than 120 keeps the line breaks it was
+# written with: `wrap` asks only for its `->` on the `)` line, and joining it
+# would make a line `space` reports (laws/FmtMeasuresReturnType.bend). A
+# header on one line that fits is left as it is, however many parameters it
+# has. A parameter list with no parameter in it is closed where it opens:
+# `()`.
 # Only blank space changes: a space or a newline between two tokens of the
 # header is dropped or put back, and every other token is kept as it is, in
 # order. Inside a parameter the spacing is kept, and a line break there
@@ -29,6 +33,7 @@
 import Base
 import ../lazy/lazy.bend as Lazy
 import ../syntax/lex.bend as Lex
+import ../rules/style/space.bend as Space
 import ../rules/style/wrap.bend as Wrap
 
 # what a token of a header is to the layout: the parameter list's `(`, its
@@ -67,11 +72,12 @@ type Gap is Data:
 
 # where the pass is: outside a header, or inside one it is rewriting, with
 # wrap's walk so far, whether the token before was a name, what it was to
-# the layout, whether a line break came since, the spaces since, and how
-# many brackets are open
+# the layout, whether a line break came since, the spaces since, how many
+# brackets are open, how wide the line being written is, and whether the
+# header is at its return type, past the `->`
 type State is Data:
   Out{}
-  In{wk: Wrap.Walk, glued: Bool, prev: Prev, brk: Bool, sp: String, depth: U32}
+  In{wk: Wrap.Walk, glued: Bool, prev: Prev, brk: Bool, sp: String, depth: U32, wide: U32, tail: Bool}
 
 # a space token of this text
 def space(text: String) -> Lex.Tok:
@@ -96,6 +102,26 @@ def gap.toks(gp: Gap) -> List<&2, Lex.Tok>:
       [newline(), space("  ")]
     case GKeep{sp}:
       [space(sp)]
+
+# how wide a line is after a token, as `space` counts it
+def grown(+wide: U32, k: Lex.TokKind, +t: String) -> U32:
+  (wide + Space.width_of(k, t) : U32)
+
+# how wide a line is after a gap, given how wide it was before
+def gap.wide(gp: Gap, wide: U32) -> U32:
+  match gp:
+    case GNone{}:
+      wide
+    case GOne{}:
+      grown(wide, Lex.TSpace{}, " ")
+    case GTwo{}:
+      grown(wide, Lex.TSpace{}, "  ")
+    case GLine{}:
+      0
+    case GDent{}:
+      2
+    case GKeep{sp}:
+      grown(wide, Lex.TSpace{}, sp)
 
 # what a token that is no comment is to the layout by its kind alone
 def role.kind(k: Lex.TokKind) -> Role:
@@ -409,52 +435,125 @@ def starts(tok: Lex.Tok) -> Bool:
 
 # the state inside a header, its `def` just read
 def entered(+tok: Lex.Tok) -> State:
-  In{Wrap.check.step(tok, Wrap.check.start(), False{}), Wrap.check.glue_of(tok), PWord{}, False{}, "", 0}
+  In{Wrap.check.step(tok, Wrap.check.start(), False{}), Wrap.check.glue_of(tok), PWord{}, False{}, "", 0, 3, False{}}
 
 # the state after a token outside a header: inside one when the token is a
 # `def` whose header needs rewriting
 def enter(+tok: Lex.Tok, rest: List<&2, Lex.Tok>) -> State:
   Lazy.either(State, Lazy.and_then(starts(tok), _u => needs(rest)), _v => entered(tok), _w => Out{})
 
-# the state after a token inside a header: outside again once it was the
-# header's `:`
-def leave(
-  done: Bool,
-  +wk: Wrap.Walk,
-  +glued: Bool,
-  +tok: Lex.Tok,
-  depth: U32
-) -> State:
-  match done:
-    case True{}:
-      Out{}
-    case False{}:
-      In{Wrap.check.step(tok, wk, glued), Wrap.check.glue_of(tok), after(role(wk, tok, glued)), False{}, "",
-        depth.after(kind_of(tok), depth)}
-
-# the state after a token that is no space and no newline
-def on_mark(st: State, +tok: Lex.Tok, rest: List<&2, Lex.Tok>) -> State:
+# the gap written before a token that is no space and no newline: none
+# outside a header
+def gap_at(st: State, tok: Lex.Tok) -> Gap:
   match st:
     case Out{}:
-      enter(tok, rest)
-    case In{wk, glued, _pv, _brk, _sp, +depth}:
-      leave(ends(kind_of(tok), depth), wk, glued, tok, depth)
+      GNone{}
+    case In{+wk, glued, pv, brk, sp, _depth, _wide, _tail}:
+      gap(pv, role(wk, tok, glued), brk, sp, listing(Wrap.check.mode_of(wk)))
+
+# how wide the line being written is through a token: the line so far, the
+# gap before the token and the token
+def wide_at(gp: Gap, wide: U32, tok: Lex.Tok) -> U32:
+  Lex.Tok{k, t, _l, _c} = tok
+  grown(gap.wide(gp, wide), k, t)
+
+# the state after a token inside a header it does not end
+def onward(st: State, +tok: Lex.Tok, tail: Bool) -> State:
+  match st:
+    case Out{}:
+      Out{}
+    case In{+wk, +glued, +pv, +brk, +sp, depth, wide, was}:
+      +rl = role(wk, tok, glued)
+      In{Wrap.check.step(tok, wk, glued), Wrap.check.glue_of(tok), after(rl), False{}, "",
+        depth.after(kind_of(tok), depth),
+        wide_at(gap(pv, rl, brk, sp, listing(Wrap.check.mode_of(wk))), wide, tok), Bool.or(was, tail)}
 
 # the state after a space: inside a header it is remembered, not written
 def on_space(st: State, text: String) -> State:
   match st:
     case Out{}:
       Out{}
-    case In{wk, _glued, pv, brk, _sp, depth}:
-      In{wk, False{}, pv, brk, text, depth}
+    case In{wk, _glued, pv, brk, _sp, depth, wide, tail}:
+      In{wk, False{}, pv, brk, text, depth, wide, tail}
 
 # the state after a newline: inside a header a line broke
 def on_line(st: State) -> State:
   match st:
     case Out{}:
       Out{}
-    case In{wk, _glued, pv, _brk, _sp, depth}:
-      In{wk, False{}, pv, True{}, "", depth}
+    case In{wk, _glued, pv, _brk, _sp, depth, wide, tail}:
+      In{wk, False{}, pv, True{}, "", depth, wide, tail}
+
+# the bracket depth a state is at
+def depth_of(st: State) -> U32:
+  match st:
+    case Out{}:
+      0
+    case In{_wk, _glued, _pv, _brk, _sp, depth, _wide, _tail}:
+      depth
+
+# how wide the line being written is
+def wide_of(st: State) -> U32:
+  match st:
+    case Out{}:
+      0
+    case In{_wk, _glued, _pv, _brk, _sp, _depth, wide, _tail}:
+      wide
+
+# would the rest of a header, its line breaks joined as the pass joins them,
+# make a line wider than 120, up to the `:` it ends at?
+def over(toks: List<&2, Lex.Tok>, +st: State) -> Bool:
+  match toks:
+    case Nil{}:
+      False{}
+    case Con{Lex.Tok{Lex.TSpace{}, t, _l, _c}, rest}:
+      over(rest, on_space(st, t))
+    case Con{Lex.Tok{Lex.TNewline{}, _t, _l, _c}, rest}:
+      over(rest, on_line(st))
+    case Con{+tok, rest}:
+      +next = onward(st, tok, True{})
+      Lazy.either(Bool, U32.is_gt(wide_of(next), 120), _u => True{},
+        _v => Lazy.either(Bool, ends(kind_of(tok), depth_of(st)), _w => False{}, _x => over(rest, next)))
+
+# is the token the `->` a return type opens with: the first one after the
+# parameter list (wrap's Shut), not yet at the return type?
+def opens_tail(tail: Bool, k: Lex.TokKind, ph: Wrap.Phase) -> Bool:
+  match tail k ph:
+    case False{} Lex.TArrow{} Wrap.Shut{}:
+      True{}
+    case _tail _k _ph:
+      False{}
+
+# is a token the one a state's header opens its return type with?
+def tail_at(st: State, k: Lex.TokKind) -> Bool:
+  match st:
+    case Out{}:
+      False{}
+    case In{wk, _glued, _pv, _brk, _sp, _depth, _wide, tail}:
+      opens_tail(tail, k, Wrap.check.mode_of(wk))
+
+# does the rewriting of a header stop at a token: at the `:` it ends with, or
+# at the `->` of a return type too wide to join, left as it is written?
+def stops(+st: State, +tok: Lex.Tok, rest: List<&2, Lex.Tok>) -> Bool:
+  Lazy.either(Bool, tail_at(st, kind_of(tok)), _u => over(rest, onward(st, tok, True{})),
+    _v => ends(kind_of(tok), depth_of(st)))
+
+# the state after a token inside a header, given whether its rewriting stops
+# there
+def leave(stop: Bool, +st: State, +tok: Lex.Tok) -> State:
+  match stop:
+    case True{}:
+      Out{}
+    case False{}:
+      onward(st, tok, tail_at(st, kind_of(tok)))
+
+# the state after a token that is no space and no newline
+def on_mark(st: State, +tok: Lex.Tok, rest: List<&2, Lex.Tok>) -> State:
+  match st:
+    case Out{}:
+      enter(tok, rest)
+    case +other:
+      leave(stops(other, tok, rest), other, tok)
 
 # a space or a newline before the rest: written as it is outside a header,
 # and dropped inside one, where the gap before the next token takes its
@@ -463,17 +562,8 @@ def blank(st: State, tok: Lex.Tok, more: List<&2, Lex.Tok>) -> List<&2, Lex.Tok>
   match st:
     case Out{}:
       tok <> more
-    case In{_wk, _glued, _pv, _brk, _sp, _depth}:
+    case In{_wk, _glued, _pv, _brk, _sp, _depth, _wide, _tail}:
       more
-
-# the gap written before a token that is no space and no newline: none
-# outside a header
-def gap_at(st: State, tok: Lex.Tok) -> Gap:
-  match st:
-    case Out{}:
-      GNone{}
-    case In{+wk, glued, pv, brk, sp, _depth}:
-      gap(pv, role(wk, tok, glued), brk, sp, listing(Wrap.check.mode_of(wk)))
 
 # every header that needs it rewritten, the rest of the tokens as they were
 def heads.go(toks: List<&2, Lex.Tok>, +st: State) -> List<&2, Lex.Tok>:

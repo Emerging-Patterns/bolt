@@ -4,8 +4,10 @@
 #   spaces   a comma has a space after it, and a run of spaces between two
 #            tokens of a line is one space (src/fmt/line.bend);
 #   heads    a def header that breaks across lines, or is too wide, takes
-#            the shape `wrap` asks for (src/fmt/head.bend). It comes after
-#            spaces, so it measures a header at the width that pass left;
+#            the shape `wrap` asks for (src/fmt/head.bend), but for a
+#            return type that would then be too wide for its line, which
+#            keeps its line breaks. It comes after spaces, so it measures a
+#            header at the width that pass left;
 #   trim     no blank before a line's end: a space token right before a
 #            newline, or before the end of the file, is dropped, and a
 #            comment loses the spaces and tabs it ends in;
