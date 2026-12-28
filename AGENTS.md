@@ -26,8 +26,10 @@ A `#|` equality for a proveable claim is a bug. The root `LAWS.bend` and
 
 ## Repo rules
 
-- A law file is human-owned: do not edit it to make a proof pass. Every
-  law is quantified; `closed` reports one that is not.
+- An existing law may change when the change it is part of calls for it;
+  name it in the PR. Do not remove or weaken one for no good reason, or edit
+  one to make a proof pass. Every law is quantified; `closed` reports one
+  that is not.
 - Every `PROOF.bend` in the tree is gated (`bend PROOF.bend` prints `ALL
   PROOFS CHECK`), so a fixture holding a proof meant to fail cannot live here.
 - Anything under a `tests/` directory is a test, and only the stay list may
