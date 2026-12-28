@@ -203,7 +203,7 @@ def hd.blank(st, k, t, _l, _c, more, e):
       %s : {Bool.pick(List<&2, Lex.Tok>, _, Lex.Tok{k, t, 0, 0} <> Laws.code(more), Laws.code(more)) == Laws.code(more)
         : List<&2, Lex.Tok>}
       {==}
-    case Head.In{wk, glued, pv, brk, sp, depth}:
+    case Head.In{wk, glued, pv, brk, sp, depth, wide, tail}:
       {==}
 
 def Laws.heads_keep_code(toks, st):

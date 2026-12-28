@@ -1049,7 +1049,9 @@ them). It changes blank space and nothing else:
 - a def header that breaks across lines, or is wider than 120 on one, is
   written in the shape `wrap` asks for: `(` ends the first line, each
   parameter has a line of its own, indented two, and `)` opens the last
-  line with the return type after it. A header on one line that fits is
+  line with the return type after it. A return type that would make that
+  line wider than 120 keeps the line breaks it was written with
+  (laws/FmtMeasuresReturnType.bend). A header on one line that fits is
   left as it is, and a parameter list with nothing in it is closed where it
   opens. A comment on the `def` line (`def run(  # noqa: L001`) stays on
   it;
@@ -1065,8 +1067,9 @@ they are, and so is whether two tokens of a line have a space between them,
 a comma and what follows it aside: `f(x)` and `f (x)` both stay, and so
 does `1n+p`. A tab and a line over 120 wide that is no def header are still
 yours to fix (a line can grow past 120 by the spaces its commas gain), and
-so is a header `wrap` reports that has no parameter to put on a line of its
-own. Indentation has no pass because it would have nothing to do: of 9,320
+so are a return type written on one line that is too wide for it, a
+parameter that is, and a header `wrap` reports that has no parameter to put
+on a line of its own. Indentation has no pass because it would have nothing to do: of 9,320
 public Bend 2 files, 9,302 indent by two spaces, and 99.5% of the steps
 inward are two wide; the rest are lines an expression wraps onto, where the
 language has no one shape to ask for. A header is a `def` at column
