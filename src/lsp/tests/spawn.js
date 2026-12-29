@@ -7,7 +7,7 @@ const path = require("path");
 const server = spawn(process.argv[2], ["lsp"],
   { stdio: ["pipe", "pipe", "inherit"] });
 let buf = Buffer.alloc(0);
-const waiting = [];
+const waiting = [], received = [];
 server.stdout.on("data", (chunk) => {
   buf = Buffer.concat([buf, chunk]);
   for (;;) {
@@ -17,20 +17,22 @@ server.stdout.on("data", (chunk) => {
     if (buf.length < head + 4 + len) return;
     const msg = JSON.parse(buf.subarray(head + 4, head + 4 + len).toString());
     buf = buf.subarray(head + 4 + len);
-    waiting.shift()(msg);
+    if (waiting.length) waiting.shift()(msg);
+    else received.push(msg);
   }
 });
 const send = (o) => {
   const body = Buffer.from(JSON.stringify(o));
   server.stdin.write(Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`), body]));
 };
-const recv = () => new Promise((ok) => waiting.push(ok));
+const recv = () => received.length ? Promise.resolve(received.shift()) : new Promise((ok) => waiting.push(ok));
 const fail = (why) => { console.error("FAIL: " + why); server.kill(); process.exit(1); };
-setTimeout(() => fail("timed out"), 20000);
+setTimeout(() => fail("timed out"), 60000);
 
 (async () => {
   const fixture = path.join(__dirname, "..", "fixtures", "mistyped.bend");
-  const uri = "file://" + fixture;
+  // Preserve the client's URI while resolving imports by normalized path.
+  const uri = require("url").pathToFileURL(fixture).href.replace("/mistyped.bend", "/extra/../mistyped.bend");
   send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { note: "é€😀" } });
   const init = await recv();
   if (!init.result.capabilities.hoverProvider) fail("no hover capability");
@@ -42,6 +44,45 @@ setTimeout(() => fail("timed out"), 20000);
     params: { textDocument: { uri }, position: { line: 3, character: 5 } } });
   const hover = (await recv()).result;
   if (!hover || !hover.contents.value.includes("def f(xx: U32) -> String:")) fail("hover: " + JSON.stringify(hover));
+  // Unsaved imports override disk, including edits that invalidate another
+  // open file. Check and clear both diagnostics without saving either file.
+  const fs = require("fs");
+  const original = fs.readFileSync(fixture, "utf8");
+  const sibling = path.join(path.dirname(fixture), "live.bend");
+  const live = require("url").pathToFileURL(sibling).href;
+  const change = (uri, text, version) => send({ jsonrpc: "2.0", method: "textDocument/didChange",
+    params: { textDocument: { uri, version }, contentChanges: [{ text }] } });
+  const published = async (target, error) => {
+    const { method, params } = await recv();
+    if (method !== "textDocument/publishDiagnostics" || params.uri !== target ||
+        params.diagnostics.some(d => d.source === "bend") !== error)
+      fail("unexpected diagnostics " + JSON.stringify(params).slice(0, 500));
+  };
+  const fixed = original.replace("-> String:", "-> U32:");
+  change(uri, fixed, 2);
+  await published(uri, false);
+  const uses = "import Base\nimport ./mistyped.bend as D\n\n# é€😀\ndef use() -> U32:\n  D.f(0)\n";
+  send({ jsonrpc: "2.0", method: "textDocument/didOpen",
+    params: { textDocument: { uri: live, version: 1, text: uses } } });
+  await published(live, false);
+  change(uri, original, 3);
+  await published(uri, true);
+  await published(live, true);
+  change(uri, fixed, 4);
+  await published(uri, false);
+  await published(live, false);
+  send({ jsonrpc: "2.0", method: "textDocument/didClose", params: { textDocument: { uri } } });
+  await published(uri, false);
+  await published(live, true);
+  send({ jsonrpc: "2.0", method: "textDocument/didOpen",
+    params: { textDocument: { uri, version: 5, text: fixed } } });
+  await published(uri, false);
+  await published(live, false);
+  for (const target of [live, uri]) {
+    send({ jsonrpc: "2.0", method: "textDocument/didClose", params: { textDocument: { uri: target } } });
+    await published(target, false);
+  }
+  if (fs.readFileSync(fixture, "utf8") !== original || fs.existsSync(sibling)) fail("changed editor files");
   // a document longer than one read (65536 bytes), with chars of two, three
   // and four bytes: the server must ask for the body in parts and never for
   // more than the message holds, or it waits for bytes that are not coming
