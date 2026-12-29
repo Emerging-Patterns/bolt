@@ -72,6 +72,18 @@ def fates(gs: List<&2, Lint.Got>) -> List<&2, Fated>:
     case Con{Lint.Got{path, Some{text}}, rest}:
       Fated{path, fate(text)} <> fates(rest)
 
+# fates, the files cut in two `cuts` times and the halves formatted side by
+# side, as the lint parses them (src/lint/plan.bend's srcs.fork): a file is
+# formatted without a look at any other, and the halves are put back in order
+def fates.fork(cuts: Nat, +gs: List<&2, Lint.Got>) -> List<&2, Fated>:
+  match cuts:
+    case 0n:
+      fates(gs)
+    case 1n+ +c:
+      +n = Lint.share.half(Lint.gots.sizes(gs))
+      a b = fates.fork(c, List.take(&2, Lint.Got, gs, n)) fates.fork(c, List.drop(&2, Lint.Got, gs, n))
+      List.append(&2, Fated, a, b)
+
 # the edits among them, in order
 def edits.of(fs: List<&2, Fated>) -> List<&2, Edit>:
   match fs:
@@ -168,9 +180,10 @@ def written(check: Bool, es: List<&2, Edit>) -> List<&2, Edit>:
     case False{}:
       es
 
-# the plan over the files the World answered for
+# the plan over the files the World answered for, the files formatted side by
+# side
 def plan.at(+check: Bool, +gs: List<&2, Lint.Got>) -> Plan:
-  +fs = fates(gs)
+  +fs = fates.fork(Lint.forks(), gs)
   +es = edits.of(fs)
   +bad = unread(gs)
   Plan{written(check, es),
