@@ -52,12 +52,7 @@ def finish(st):
 def Laws.lossless(s):
   Equal.trans(String,
     Lex.text(Lex.tokens(s)),
-    String.from_list(String.to_list(s)),
+    M1.seen(Lex.run(s, Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []})),
     s,
-    Equal.trans(String,
-      Lex.text(Lex.tokens(s)),
-      M1.seen(Lex.run(String.to_list(s), Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []})),
-      String.from_list(String.to_list(s)),
-      finish(Lex.run(String.to_list(s), Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []})),
-      M1.run(String.to_list(s), Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []})),
-    M1.chars(s))
+    finish(Lex.run(s, Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []})),
+    M1.run(s, Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []}))

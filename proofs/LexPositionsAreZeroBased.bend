@@ -1,7 +1,6 @@
 # proofs of laws/LexPositionsAreZeroBased.bend
 import Base
 import ../src/syntax/lex.bend as Lex
-import ../src/lazy/lazy.bend as Lazy
 import ../laws/LexPositionsAreZeroBased.bend as Laws
 import ../laws/defs/LineBreakChar.bend as D1
 import ./lemmas/LexAndTreeFacts.bend as M1
@@ -159,14 +158,29 @@ def pos.flush.placed(k, buf, toks):
 
 # whichever state the step picks, its positions are the recomputed ones
 law pos.pick:
-  for +b: Bool
-  for -x: Lex.St
-  for -y: Lex.St
-  for +ex: {ghost(x) == x : Lex.St}
-  for +ey: {ghost(y) == y : Lex.St}
-  {ghost(Lazy.either(Lex.St, b, _u => x, _v => y)) == Lazy.either(Lex.St, b, _u => x, _v => y) : Lex.St}
+  for b: Bool
+  for -c: Char
+  for -cls: Lex.Class
+  for -mode: Lex.Mode
+  for -kind: Lex.TokKind
+  for -line: U32
+  for -col: U32
+  for -sl: U32
+  for -sc: U32
+  for -buf: List<&2, Char>
+  for -toks: List<&2, Lex.Tok>
+  for ex: {ghost(Lex.St{Lex.after(mode, cls), kind, Lex.step.line(Lex.is_newline(c), line),
+      Lex.step.col(Lex.is_newline(c), col), sl, sc, c <> buf, toks})
+    == Lex.St{Lex.after(mode, cls), kind, Lex.step.line(Lex.is_newline(c), line),
+      Lex.step.col(Lex.is_newline(c), col), sl, sc, c <> buf, toks} : Lex.St}
+  for ey: {ghost(Lex.St{Lex.begin.mode(cls), Lex.begin.kind(cls), Lex.step.line(Lex.is_newline(c), line),
+      Lex.step.col(Lex.is_newline(c), col), line, col, [c], Lex.flush(kind, sl, sc, buf, toks)})
+    == Lex.St{Lex.begin.mode(cls), Lex.begin.kind(cls), Lex.step.line(Lex.is_newline(c), line),
+      Lex.step.col(Lex.is_newline(c), col), line, col, [c], Lex.flush(kind, sl, sc, buf, toks)} : Lex.St}
+  {ghost(Lex.step.go(b, cls, c, Lex.St{mode, kind, line, col, sl, sc, buf, toks}))
+    == Lex.step.go(b, cls, c, Lex.St{mode, kind, line, col, sl, sc, buf, toks}) : Lex.St}
 
-def pos.pick(b, _x, _y, ex, ey):
+def pos.pick(b, _c, _cls, _mode, _kind, _line, _col, _sl, _sc, _buf, _toks, ex, ey):
   match b:
     case True{}:
       ex
@@ -293,16 +307,8 @@ law pos.step:
     == Lex.step(c, ghost(Lex.St{m, k, 0, 0, 0, 0, buf, toks})) : Lex.St}
 
 def pos.step(c, m, k, buf, toks):
-  pos.pick(Lex.continues(m, Lex.classify(c)),
-    Lex.St{Lex.after(m, Lex.classify(c)), k,
-      Bool.pick(U32, Lex.is_newline(c), (la(buf, toks) + 1 : U32), la(buf, toks)),
-      Bool.pick(U32, Lex.is_newline(c), 0, (ca(buf, toks) + 1 : U32)),
-      rline(toks), rcol(toks), c <> buf, rplaced(toks)},
-    Lex.St{Lex.begin.mode(Lex.classify(c)), Lex.begin.kind(Lex.classify(c)),
-      Bool.pick(U32, Lex.is_newline(c), (la(buf, toks) + 1 : U32), la(buf, toks)),
-      Bool.pick(U32, Lex.is_newline(c), 0, (ca(buf, toks) + 1 : U32)),
-      la(buf, toks), ca(buf, toks), [c],
-      Lex.flush(k, rline(toks), rcol(toks), buf, rplaced(toks))},
+  pos.pick(Lex.continues(m, Lex.classify(c)), c, Lex.classify(c), m, k, la(buf, toks), ca(buf, toks), rline(toks),
+    rcol(toks), buf, rplaced(toks),
     pos.cont(c, Lex.after(m, Lex.classify(c)), k, buf, toks),
     pos.begin(c, Lex.begin.mode(Lex.classify(c)), Lex.begin.kind(Lex.classify(c)), k, buf, toks))
 
@@ -328,18 +334,18 @@ def pos.kept(c, st, e):
   %e : {ghost(Lex.step(c, _)) == Lex.step(c, _) : Lex.St}
   pos.step.on(c, st)
 
-# running over chars keeps the positions the recomputed ones
+# running over a text keeps the positions the recomputed ones
 law pos.run:
-  for +cs: List<&2, Char>
+  for +s: String
   for +st: Lex.St
   for +e: {ghost(st) == st : Lex.St}
-  {ghost(Lex.run(cs, st)) == Lex.run(cs, st) : Lex.St}
+  {ghost(Lex.run(s, st)) == Lex.run(s, st) : Lex.St}
 
-def pos.run(cs, st, e):
-  match cs:
-    case Nil{}:
+def pos.run(s, st, e):
+  match s:
+    case SNil{}:
       e
-    case Con{h, t}:
+    case SCon{h, t}:
       pos.run(t, Lex.step(h, st), pos.kept(h, st, e))
 
 # placing a list reversed onto another: the moved first list, reversed, onto
@@ -412,5 +418,5 @@ def pos.finish(st, e):
   pos.finish.on(st)
 
 def Laws.positions(s):
-  pos.finish(Lex.run(String.to_list(s), Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []}),
-    pos.run(String.to_list(s), Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []}, {==}))
+  pos.finish(Lex.run(s, Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []}),
+    pos.run(s, Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []}, {==}))
