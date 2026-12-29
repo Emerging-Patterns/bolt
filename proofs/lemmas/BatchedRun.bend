@@ -15,6 +15,7 @@ import ../../src/syntax/lex.bend as Lex
 import ../../src/syntax/outline.bend as Outline
 import ../../laws/LargeRunParsesInBatches.bend as Laws
 import ./TextScanIsLexed.bend as M1
+import ./ConfigWorld.bend as M2
 
 # a source put on the batches is that source, then theirs
 law lb.put:
@@ -391,7 +392,7 @@ def lk.pick(paths, _world, _s):
 # what a run keeps of its sources, graded, is what final.live grades
 law lk.graded:
   for +world: W.World
-  {Plan.final.of(world, Plan.confs(world), Plan.gots.ix(Plan.inputs(world), W.ix.world(world)),
+  {Plan.final.of(world, Plan.confs(world), Plan.outside(world, Plan.gots.ix(Plan.inputs(world), W.ix.world(world))),
       Plan.keeps.run(Plan.keeps.srcs(Plan.confs(world), world,
         Plan.Roles{
           Plan.marks.run(W.paths.of(world), world, Plan.srcs_of(Plan.gots.ix(Plan.inputs(world), W.ix.world(world)))),
@@ -403,23 +404,51 @@ def lk.graded(world):
   +gs = Plan.gots.ix(Plan.inputs(world), W.ix.world(world))
   +s = Plan.srcs_of(gs)
   +cs = Plan.confs(world)
+  +o = Plan.outside(world, gs)
   +ps = W.paths.of(world)
   +own = Role.marks(s)
   +run = Plan.marks.run(ps, world, s)
   +ks = Plan.keeps.srcs(cs, world, Plan.Roles{run, own}, s)
   %Equal.sym(List<&2, Noqa.Marks>, Plan.keeps.marks(ks), Noqa.of_srcs(s),
       lk.marks(cs, world, Plan.Roles{run, own}, s))
-    : {Plan.final.of(world, cs, gs, Plan.Run{_, Plan.keeps.found(ks), Plan.keeps.digests(ks)})
+    : {Plan.final.of(world, cs, o, Plan.Run{_, Plan.keeps.found(ks), Plan.keeps.digests(ks)})
       == Plan.final.live(world) : List<&2, F.Graded>}
   %Equal.sym(List<&2, F.Finding>, Plan.keeps.found(ks), Plan.per_file.live(cs, world, run, s),
       lk.found(cs, world, run, own, s))
-    : {Plan.final.of(world, cs, gs, Plan.Run{Noqa.of_srcs(s), _, Plan.keeps.digests(ks)})
+    : {Plan.final.of(world, cs, o, Plan.Run{Noqa.of_srcs(s), _, Plan.keeps.digests(ks)})
       == Plan.final.live(world) : List<&2, F.Graded>}
   %Equal.sym(List<&2, Digest.Digest>, Plan.keeps.digests(ks), Digest.all.role(own, s),
       lk.digests(cs, world, run, own, s))
-    : {Plan.final.of(world, cs, gs, Plan.Run{Noqa.of_srcs(s), Plan.per_file.live(cs, world, run, s), _})
+    : {Plan.final.of(world, cs, o, Plan.Run{Noqa.of_srcs(s), Plan.per_file.live(cs, world, run, s), _})
       == Plan.final.live(world) : List<&2, F.Graded>}
   {==}
+
+# and so it is when the rules and the grading are given the configs alone
+law lk.cut:
+  for +world: W.World
+  {Plan.final.of(W.configs(world), Plan.confs(world),
+      Plan.outside(world, Plan.gots.ix(Plan.inputs(world), W.ix.world(world))),
+      Plan.keeps.run(Plan.keeps.srcs(Plan.confs(world), W.configs(world),
+        Plan.Roles{
+          Plan.marks.run(W.paths.of(world), world, Plan.srcs_of(Plan.gots.ix(Plan.inputs(world), W.ix.world(world)))),
+          Role.marks(Plan.srcs_of(Plan.gots.ix(Plan.inputs(world), W.ix.world(world))))},
+        Plan.srcs_of(Plan.gots.ix(Plan.inputs(world), W.ix.world(world))))))
+    == Plan.final.live(world) : List<&2, F.Graded>}
+
+def lk.cut(world):
+  +gs = Plan.gots.ix(Plan.inputs(world), W.ix.world(world))
+  +s = Plan.srcs_of(gs)
+  +cs = Plan.confs(world)
+  +o = Plan.outside(world, gs)
+  +rs = {Plan.Roles{Plan.marks.run(W.paths.of(world), world, s), Role.marks(s)} : Plan.Roles}
+  +cut = W.configs(world)
+  +ks = Plan.keeps.srcs(cs, world, rs, s)
+  %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.srcs(cs, cut, rs, s), ks, M2.cw.kept(cs, world, rs, s))
+    : {Plan.final.of(cut, cs, o, Plan.keeps.run(_)) == Plan.final.live(world) : List<&2, F.Graded>}
+  %Equal.sym(List<&2, F.Graded>, Plan.final.of(cut, cs, o, Plan.keeps.run(ks)),
+      Plan.final.of(world, cs, o, Plan.keeps.run(ks)), M2.cw.of(world, cs, o, Plan.keeps.run(ks)))
+    : {_ == Plan.final.live(world) : List<&2, F.Graded>}
+  lk.graded(world)
 
 def Laws.final_lean(world):
   +gs = Plan.gots.ix(Plan.inputs(world), W.ix.world(world))
@@ -428,17 +457,20 @@ def Laws.final_lean(world):
   +ps = W.paths.of(world)
   +own = Role.marks(s)
   +run = Plan.marks.run(ps, world, s)
-  +ks = Plan.keeps.srcs(cs, world, Plan.Roles{run, own}, s)
-  %lk.facts(gs) : {Plan.final.of(world, cs, gs, Plan.keeps.run(Plan.keeps.batches(cs, world,
-      Plan.Roles{Plan.marks.pick(ps, world, Role.marks.facts(_)), Role.marks.facts(_)},
-      Plan.batches(gs, 0, Plan.budget())))) == Plan.final.live(world) : List<&2, F.Graded>}
+  +rs = {Plan.Roles{run, own} : Plan.Roles}
+  +o = Plan.outside(world, gs)
+  +cut = W.configs(world)
+  +bs = Plan.batches(gs, 0, Plan.budget())
+  %lk.facts(gs) : {Plan.final.of(cut, cs, o, Plan.keeps.run(Plan.keeps.batches(cs, cut,
+      Plan.Roles{Plan.marks.pick(ps, world, Role.marks.facts(_)), Role.marks.facts(_)}, bs)))
+    == Plan.final.live(world) : List<&2, F.Graded>}
   %Equal.sym(List<&2, Role.Mark>, Plan.marks.pick(ps, world, own), run, lk.pick(ps, world, s))
-    : {Plan.final.of(world, cs, gs, Plan.keeps.run(Plan.keeps.batches(cs, world, Plan.Roles{_, own},
-      Plan.batches(gs, 0, Plan.budget())))) == Plan.final.live(world) : List<&2, F.Graded>}
-  %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.batches(cs, world, Plan.Roles{run, own},
-      Plan.batches(gs, 0, Plan.budget())), ks, lk.all(cs, world, Plan.Roles{run, own}, gs, 0, Plan.budget()))
-    : {Plan.final.of(world, cs, gs, Plan.keeps.run(_)) == Plan.final.live(world) : List<&2, F.Graded>}
-  lk.graded(world)
+    : {Plan.final.of(cut, cs, o, Plan.keeps.run(Plan.keeps.batches(cs, cut, Plan.Roles{_, own}, bs)))
+      == Plan.final.live(world) : List<&2, F.Graded>}
+  %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.batches(cs, cut, rs, bs), Plan.keeps.srcs(cs, cut, rs, s),
+      lk.all(cs, cut, rs, gs, 0, Plan.budget()))
+    : {Plan.final.of(cut, cs, o, Plan.keeps.run(_)) == Plan.final.live(world) : List<&2, F.Graded>}
+  lk.cut(world)
 
 # so do the sources worked through side by side
 law lk.par:
@@ -453,19 +485,20 @@ def lk.par(world):
   +ps = W.paths.of(world)
   +own = Role.marks(s)
   +run = Plan.marks.run(ps, world, s)
+  +rs = {Plan.Roles{run, own} : Plan.Roles}
+  +o = Plan.outside(world, gs)
+  +cut = W.configs(world)
   %Equal.sym(List<&2, Src.Src>, Plan.srcs.fork(Plan.forks(), ws, gs), s, fk.srcs(Plan.forks(), ws, gs))
-    : {Plan.final.of(world, cs, gs, Plan.keeps.run(Plan.keeps.fork(Plan.forks(), ws, cs, world,
+    : {Plan.final.of(cut, cs, o, Plan.keeps.run(Plan.keeps.fork(Plan.forks(), ws, cs, cut,
       Plan.Roles{Plan.marks.pick(ps, world, Role.marks(_)), Role.marks(_)}, _)))
       == Plan.final.live(world) : List<&2, F.Graded>}
   %Equal.sym(List<&2, Role.Mark>, Plan.marks.pick(ps, world, own), run, lk.pick(ps, world, s))
-    : {Plan.final.of(world, cs, gs, Plan.keeps.run(Plan.keeps.fork(Plan.forks(), ws, cs, world,
-      Plan.Roles{_, own}, s)))
+    : {Plan.final.of(cut, cs, o, Plan.keeps.run(Plan.keeps.fork(Plan.forks(), ws, cs, cut, Plan.Roles{_, own}, s)))
       == Plan.final.live(world) : List<&2, F.Graded>}
-  %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.fork(Plan.forks(), ws, cs, world, Plan.Roles{run, own}, s),
-      Plan.keeps.srcs(cs, world, Plan.Roles{run, own}, s),
-      fk.keeps(Plan.forks(), ws, cs, world, Plan.Roles{run, own}, s))
-    : {Plan.final.of(world, cs, gs, Plan.keeps.run(_)) == Plan.final.live(world) : List<&2, F.Graded>}
-  lk.graded(world)
+  %Equal.sym(List<&2, Plan.Kept>, Plan.keeps.fork(Plan.forks(), ws, cs, cut, rs, s), Plan.keeps.srcs(cs, cut, rs, s),
+      fk.keeps(Plan.forks(), ws, cs, cut, rs, s))
+    : {Plan.final.of(cut, cs, o, Plan.keeps.run(_)) == Plan.final.live(world) : List<&2, F.Graded>}
+  lk.cut(world)
 
 # a pick between two values that are both a third is the third, whichever is
 # taken

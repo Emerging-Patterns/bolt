@@ -199,6 +199,51 @@ def size(world: World) -> U32:
   World{_paths, _cwd, rs} = world
   size.go(rs, 0)
 
+# does a path end in `bolt.bend`? hit: what was before it does
+def is_conf.go(path: String, hit: Bool) -> Bool:
+  match path hit:
+    case _path True{}:
+      True{}
+    case SNil{} False{}:
+      False{}
+    case SCon{+c, +rest} False{}:
+      is_conf.go(rest, String.eq(SCon{c, rest}, "bolt.bend"))
+
+# does a path end in `bolt.bend`: may it be a config's?
+def is_conf(path: String) -> Bool:
+  is_conf.go(path, False{})
+
+# does a question ask for a path that may be a config's?
+def asks_conf(ask: Ask) -> Bool:
+  match ask:
+    case Entries{_dir}:
+      False{}
+    case Contents{path}:
+      is_conf(path)
+
+# a reply onto the others, when it is kept
+def configs.put(keep: Bool, r: Reply, more: List<&2, Reply>) -> List<&2, Reply>:
+  match keep:
+    case True{}:
+      r <> more
+    case False{}:
+      more
+
+# the replies that may hold a config, in order
+def configs.go(rs: List<&2, Reply>) -> List<&2, Reply>:
+  match rs:
+    case Nil{}:
+      Nil{}
+    case Con{Reply{+ask, a}, rest}:
+      configs.put(asks_conf(ask), Reply{ask, a}, configs.go(rest))
+
+# the World with the configs' replies alone: a config is found in it as it
+# is in the whole one (proofs/lemmas/ConfigWorld.bend), and it holds no
+# source's text
+def configs(world: World) -> World:
+  World{paths, cwd, rs} = world
+  World{paths, cwd, configs.go(rs)}
+
 # The replies, indexed. A question is looked up once per source, per
 # bolt.bend candidate of each directory, and a scan of every reply for each
 # is the questions times the replies: on a project of 4,062 files, 4.4 s to

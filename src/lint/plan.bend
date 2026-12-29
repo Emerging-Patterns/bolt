@@ -993,14 +993,32 @@ type Run is Data:
 def keeps.run(+ks: List<&2, Kept>) -> Run:
   Run{keeps.marks(ks), keeps.found(ks), keeps.digests(ks)}
 
+# what a run reads of its World besides its sources and their configs:
+# whether it is the whole tree, the read failures, `setting`'s findings and
+# the other packages
+type Outside is Data:
+  Outside{whole: Bool, unread: List<&2, F.Finding>, settings: List<&2, F.Finding>, pkgs: List<&2, String>}
+
+# what a run reads of its World besides its sources and their configs, from
+# the World and what it holds of each source
+def outside(+world: W.World, gs: List<&2, Got>) -> Outside:
+  Outside{List.is_empty(&2, String, W.paths.of(world)), unread(gs), settings(world), packages(roots(world))}
+
 # a run's graded findings from what it kept of its sources: the read
 # failures, the per-file findings, `setting`'s, then the project rules' over
 # the digests, graded, silenced, and `noqa`'s own (final.live)
-def final.of(+world: W.World, +cs: List<&2, Conf>, gs: List<&2, Got>, r: Run) -> List<&2, F.Graded>:
+def final.of(+world: W.World, +cs: List<&2, Conf>, o: Outside, r: Run) -> List<&2, F.Graded>:
+  Outside{whole, un, set, pkgs} = o
   Run{marks, found, digests} = r
-  after(marks, List.is_empty(&2, String, W.paths.of(world)),
-    grade(cs, world, List.concat(&2, F.Finding, [unread(gs), found, settings(world),
-      Rules.project.digests(digests, packages(roots(world)))])), fs => grade(cs, world, fs))
+  after(marks, whole,
+    grade(cs, world, List.concat(&2, F.Finding, [un, found, set, Rules.project.digests(digests, pkgs)])),
+      fs => grade(cs, world, fs))
+
+# Both runs below take what they need of the World before the per-file rules
+# run, and give those and the grading the configs alone (W.configs). So once
+# a source is read down to what the run keeps, nothing holds its text, and it
+# is freed there, on the thread that read it; held by the World, every text
+# was freed at the end of the run, one after another.
 
 # final.live with the sources parsed a batch at a time: every source's role
 # read first, from its text, then each batch parsed, read down to what the
@@ -1010,8 +1028,10 @@ def final.lean(+world: W.World) -> List<&2, F.Graded>:
   +gs = gots.ix(inputs(world), W.ix.world(world))
   +cs = confs(world)
   +own = Role.marks.facts(facts.texts(gs))
-  final.of(world, cs, gs, keeps.run(keeps.batches(cs, world,
-    Roles{marks.pick(W.paths.of(world), world, own), own}, batches(gs, 0, budget()))))
+  +o = outside(world, gs)
+  +run = marks.pick(W.paths.of(world), world, own)
+  +lean = W.configs(world)
+  final.of(lean, cs, o, keeps.run(keeps.batches(cs, lean, Roles{run, own}, batches(gs, 0, budget()))))
 
 # final.live with the sources worked through side by side: all parsed, then
 # each one's role read off the parses, then each read down to what the run
@@ -1022,8 +1042,10 @@ def final.par(+world: W.World) -> List<&2, F.Graded>:
   +s = srcs.fork(forks(), ws, gs)
   +cs = confs(world)
   +own = Role.marks(s)
-  final.of(world, cs, gs, keeps.run(keeps.fork(forks(), ws, cs, world,
-    Roles{marks.pick(W.paths.of(world), world, own), own}, s)))
+  +o = outside(world, gs)
+  +run = marks.pick(W.paths.of(world), world, own)
+  +lean = W.configs(world)
+  final.of(lean, cs, o, keeps.run(keeps.fork(forks(), ws, cs, lean, Roles{run, own}, s)))
 
 # the graded findings of the run bolt makes: every source parsed first when
 # the World's texts fit the budget, a batch at a time when they do not
