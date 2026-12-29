@@ -73,6 +73,21 @@ def names.go(toks: List<&2, Lex.Tok>, +prefix: String, skip: Bool, hit: Bool) ->
 def names(toks: List<&2, Lex.Tok>, alias: String) -> Bool:
   names.go(toks, alias ++ ".", False{}, False{})
 
+# the dotted names outside every import line, in order: all that `names`
+# reads of the tokens. skip: the walk is on an import line
+def dots(toks: List<&2, Lex.Tok>, skip: Bool) -> List<&2, Lex.Tok>:
+  match toks skip:
+    case Nil{} _s:
+      Nil{}
+    case Con{Lex.Tok{Lex.TNewline{}, _t, _l, _c}, rest} _s:
+      dots(rest, False{})
+    case Con{Lex.Tok{Lex.TKey{}, t, _l, _c}, rest} s:
+      dots(rest, Bool.or(s, String.eq(t, "import")))
+    case Con{Lex.Tok{Lex.TDotted{}, t, l, c}, rest} False{}:
+      Lex.Tok{Lex.TDotted{}, t, l, c} <> dots(rest, False{})
+    case Con{_other, rest} s:
+      dots(rest, s)
+
 # is an import one of a file by a relative path, under an alias of its own
 # (`import Base` is named by its path, and a hub package's path is not
 # relative)?
@@ -104,9 +119,12 @@ def uses(items: List<&2, Outline.Item>, +toks: List<&2, Lex.Tok>) -> Bool:
 
 # a file's spare imports: those it never names, when it names another. A
 # file that names none of its imports loads them (an entry, a harness, a
-# list of what a package publishes); it has no leftover among them
-def spare(+items: List<&2, Outline.Item>, +toks: List<&2, Lex.Tok>, from: String) -> List<&2, Spare>:
-  Lazy.stop(List<&2, Spare>, Bool.not(uses(items, toks)), [], _u => spares(items, toks, from))
+# list of what a package publishes); it has no leftover among them. Each
+# import asks for its alias, so the tokens are read down to their dotted
+# names once and every import asks those
+def spare(+items: List<&2, Outline.Item>, toks: List<&2, Lex.Tok>, from: String) -> List<&2, Spare>:
+  +ds = dots(toks, False{})
+  Lazy.stop(List<&2, Spare>, Bool.not(uses(items, ds)), [], _u => spares(items, ds, from))
 
 # does a def load: is it a proof, or foreign?
 def loads.def(+kids: Tree.Node, +body: Tree.Node) -> Bool:

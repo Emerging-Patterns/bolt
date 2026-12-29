@@ -7563,8 +7563,8 @@ def inert.unused.go(
       Nil{}
     case Con{Bind.Bind{+name, +line, +col, +kind, +note}, rest}:
       +more = inert.unused.go(rest, h, fl, path)
-      +hit = Bool.and(inert.unused.rep(kind, note, line, fl), Bool.not(String.starts_with(name, "_")))
-      Bool.pick(List<&2, F.Finding>, Lazy.and_then(hit, _u => Bool.not(Unused.seen(h, line, col))),
+      +dead = Lazy.and_then(Bool.not(String.starts_with(name, "_")), _u => Bool.not(Unused.seen(h, line, col)))
+      Bool.pick(List<&2, F.Finding>, Lazy.and_then(dead, _u => inert.unused.rep(kind, note, line, fl)),
         F.Finding{path, line, col, U32.from_nat(String.length(name)), "unused",
           Unused.what(kind) ++ " " ++ name ++ " is never used."} <> more, more)
 
@@ -7622,13 +7622,12 @@ def inert.unused.via(binds, h, fl, path):
       +x = {F.Finding{path, line, col, U32.from_nat(String.length(name)), "unused",
         Unused.what(kind) ++ " " ++ name ++ " is never used."} : F.Finding}
       +lhs = Unused.check.go(Con{Bind.Bind{name, line, col, kind, note}, rest}, h, fl, path)
-      %inert.unused.via(rest, h, fl, path) : {lhs == Bool.pick(List<&2, F.Finding>, Lazy.and_then(Bool.and(
-        inert.unused.rep(kind, Bool.pick(String, String.starts_with(note, "-"), "-", ""), line, fl),
-          Bool.not(String.starts_with(name, "_"))), _u => Bool.not(Unused.seen(h, line, col))), x <> _, _)
+      +dead = Lazy.and_then(Bool.not(String.starts_with(name, "_")), _u => Bool.not(Unused.seen(h, line, col)))
+      %inert.unused.via(rest, h, fl, path) : {lhs == Bool.pick(List<&2, F.Finding>, Lazy.and_then(dead,
+          _u => inert.unused.rep(kind, Bool.pick(String, String.starts_with(note, "-"), "-", ""), line, fl)), x <> _, _)
           : List<&2, F.Finding>}
-      %inert.unused.one(kind, note, line, fl) : {lhs == Bool.pick(List<&2, F.Finding>, Lazy.and_then(Bool.and(_,
-        Bool.not(String.starts_with(name, "_"))), _u => Bool.not(Unused.seen(h, line, col))), x <> mo, mo)
-          : List<&2, F.Finding>}
+      %inert.unused.one(kind, note, line, fl) : {lhs == Bool.pick(List<&2, F.Finding>, Lazy.and_then(dead, _u => _),
+          x <> mo, mo) : List<&2, F.Finding>}
       {==}
 
 # unused over binders and lines that read alike

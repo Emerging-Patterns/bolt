@@ -7,6 +7,7 @@ import ../src/syntax/tree.bend as Tree
 import ../src/rules/pedantic/foreign.bend as Foreign
 import ../src/rules/calls.bend as Calls
 import ../laws/ForeignReportsMissingBackend.bend as Laws
+import ./lemmas/BoolEmptiness.bend as M0
 
 # foreign (laws/ForeignReportsMissingBackend.bend): the rule's lanes are the law's imports and
 # suffixes, its message is empty exactly when the def is not bad, and its
@@ -335,10 +336,155 @@ def Laws.foreign_walk_counts(root, native, path):
     case Tree.NNil{}:
       {==}
 
-def Laws.foreign_counts(path, text, _toks, tree, _bound, _items):
+# a search that met one ends with one
+law foreign.met:
+  for root: Tree.Node
+  {Foreign.any(root, True{}) == True{} : Bool}
+
+def foreign.met(root):
+  match root:
+    case Tree.NCons{_h, rest}:
+      foreign.met(rest)
+    case Tree.Leaf{_x}:
+      {==}
+    case Tree.Group{_a, _b, _d}:
+      {==}
+    case Tree.Stmt{_a, _b, _d}:
+      {==}
+    case Tree.NNil{}:
+      {==}
+
+# a search that ends with none had met none
+law foreign.hit:
+  for b: Bool
+  for root: Tree.Node
+  for e: {Foreign.any(root, b) == False{} : Bool}
+  {b == False{} : Bool}
+
+def foreign.hit(b, root, e):
+  match b:
+    case True{}:
+      Equal.trans(Bool, True{}, Foreign.any(root, True{}), False{},
+        Equal.sym(Bool, Foreign.any(root, True{}), True{}, foreign.met(root)), e)
+    case False{}:
+      {==}
+
+# a def that is not foreign reports nothing, native only or not
+law foreign.quiet.def:
+  for m: Maybe<&2, Foreign.Lanes>
+  for +n1: Bool
+  for +n2: Bool
+  for +name: String
+  for +line: U32
+  for +col: U32
+  for +path: String
+  for +r1: List<&2, F.Finding>
+  for +r2: List<&2, F.Finding>
+  for none: {Maybe.is_some(&2, Foreign.Lanes, m) == False{} : Bool}
+  for ih: {r1 == r2 : List<&2, F.Finding>}
+  {Foreign.at(Foreign.lack(m, n1, name), line, col, path, r1) == Foreign.at(Foreign.lack(m, n2, name), line, col, path,
+      r2) : List<&2, F.Finding>}
+
+def foreign.quiet.def(m, n1, n2, name, line, col, path, r1, r2, none, ih):
+  match m:
+    case None{}:
+      ih
+    case Some{+l}:
+      Empty.absurd({Foreign.at(Foreign.lack(Some{l}, n1, name), line, col, path, r1) == Foreign.at(
+        Foreign.lack(Some{l}, n2, name), line, col, path, r2) : List<&2, F.Finding>}, M0.true_false(none))
+
+# a file with no foreign def reports the same, native only or not
+law foreign.quiet:
+  for root: Tree.Node
+  for +n1: Bool
+  for +n2: Bool
+  for +path: String
+  for +e: {Foreign.any(root, False{}) == False{} : Bool}
+  {Foreign.check.go(root, n1, path) == Foreign.check.go(root, n2, path) : List<&2, F.Finding>}
+
+def foreign.quiet(root, n1, n2, path, e):
+  match root:
+    case Tree.NCons{h, +rest}:
+      match h:
+        case Tree.Stmt{kind, +kids, +body}:
+          match kind:
+            case Tree.SDef{}:
+              +m = Foreign.lanes(Calls.under(kids, body))
+              +hit = Maybe.is_some(&2, Foreign.Lanes, m)
+              +none = foreign.hit(hit, rest, e)
+              +i = Equal.trans(Bool, Foreign.any(rest, False{}), Foreign.any(rest, hit), False{},
+                Equal.cong(Bool, Bool, z => Foreign.any(rest, z), False{}, hit, Equal.sym(Bool, hit, False{}, none)), e)
+              foreign.quiet.def(m, n1, n2, Foreign.name.of(Bind.declared(kids)), Tree.line(kids), Tree.col(kids), path,
+                Foreign.check.go(rest, n1, path), Foreign.check.go(rest, n2, path), none,
+                foreign.quiet(rest, n1, n2, path, i))
+            case Tree.SType{}:
+              foreign.quiet(rest, n1, n2, path, e)
+            case Tree.SLaw{}:
+              foreign.quiet(rest, n1, n2, path, e)
+            case Tree.SImport{}:
+              foreign.quiet(rest, n1, n2, path, e)
+            case Tree.SCase{}:
+              foreign.quiet(rest, n1, n2, path, e)
+            case Tree.SFor{}:
+              foreign.quiet(rest, n1, n2, path, e)
+            case Tree.SLet{}:
+              foreign.quiet(rest, n1, n2, path, e)
+            case Tree.STerm{}:
+              foreign.quiet(rest, n1, n2, path, e)
+        case Tree.Leaf{x}:
+          foreign.quiet(rest, n1, n2, path, e)
+        case Tree.Group{a, b, d}:
+          foreign.quiet(rest, n1, n2, path, e)
+        case Tree.NNil{}:
+          foreign.quiet(rest, n1, n2, path, e)
+        case Tree.NCons{a, b}:
+          foreign.quiet(rest, n1, n2, path, e)
+    case Tree.Leaf{x}:
+      {==}
+    case Tree.Group{a, b, d}:
+      {==}
+    case Tree.Stmt{a, b, d}:
+      {==}
+    case Tree.NNil{}:
+      {==}
+
+# so the heading need not be read there
+law foreign.asked:
+  for hit: Bool
+  for +tree: Tree.Node
+  for +native: Bool
+  for +path: String
+  for e: {Foreign.any(tree, False{}) == hit : Bool}
+  {Foreign.check.go(tree, Lazy.and_then(hit, _u => native), path) == Foreign.check.go(tree, native, path)
+    : List<&2, F.Finding>}
+
+def foreign.asked(hit, tree, native, path, e):
+  match hit:
+    case True{}:
+      {==}
+    case False{}:
+      foreign.quiet(tree, False{}, native, path, e)
+
+# the rule's count, its heading read only where a def is foreign
+law foreign.counts:
+  for +path: String
+  for +text: String
+  for +tree: Tree.Node
+  {List.length(&2, F.Finding, Foreign.check.go(tree, Lazy.and_then(Foreign.any(tree, False{}),
+      _u => Foreign.native_only(text)), path))
+    == Laws.foreign.count(tree, Laws.foreign.headed(String.lines(text))) : Nat}
+
+def foreign.counts(path, text, tree):
+  %Equal.sym(List<&2, F.Finding>, Foreign.check.go(tree, Lazy.and_then(Foreign.any(tree, False{}),
+      _u => Foreign.native_only(text)), path), Foreign.check.go(tree, Foreign.native_only(text), path),
+    foreign.asked(Foreign.any(tree, False{}), tree, Foreign.native_only(text), path, {==})) :
+    {List.length(&2, F.Finding, _) == Laws.foreign.count(tree, Laws.foreign.headed(String.lines(text))) : Nat}
   Equal.trans(Nat, List.length(&2, F.Finding, Foreign.check.go(tree, Foreign.native_only(text), path)),
     Laws.foreign.count(tree, Foreign.native_only(text)),
     Laws.foreign.count(tree, Laws.foreign.headed(String.lines(text))),
     Laws.foreign_walk_counts(tree, Foreign.native_only(text), path),
     Equal.cong(Bool, Nat, z => Laws.foreign.count(tree, z), Foreign.native_only(text),
       Laws.foreign.headed(String.lines(text)), Laws.foreign_native(String.lines(text))))
+
+def Laws.foreign_counts(path, text, _toks, tree, _bound, _items):
+  foreign.counts(path, text, tree)

@@ -98,7 +98,25 @@ def native_only.go(ls: List<&2, String>) -> Bool:
 def native_only(text: String) -> Bool:
   native_only.go(String.lines(text))
 
-# the rule
+# is a statement a foreign def?
+def is_foreign(n: Tree.Node) -> Bool:
+  match n:
+    case Tree.Stmt{Tree.SDef{}, kids, body}:
+      Maybe.is_some(&2, Lanes, lanes(Calls.under(kids, body)))
+    case _other:
+      False{}
+
+# is there a foreign def among the top-level statements? hit: one before
+# these was
+def any(root: Tree.Node, hit: Bool) -> Bool:
+  match root:
+    case Tree.NCons{h, rest}:
+      any(rest, Bool.or(hit, is_foreign(h)))
+    case _other:
+      hit
+
+# the rule. The text is split into lines to read its heading, so a file with
+# no foreign def, which has no use for the answer, is not asked
 def check(s: Src.Src) -> List<&2, F.Finding>:
-  Src.Src{path, text, toks, tree, bound, items} = s
-  check.go(tree, native_only(text), path)
+  Src.Src{path, text, toks, +tree, bound, items} = s
+  check.go(tree, Lazy.and_then(any(tree, False{}), _u => native_only(text)), path)

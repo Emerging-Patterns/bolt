@@ -13,13 +13,19 @@ import ../../finding.bend as F
 import ../../syntax/lex.bend as Lex
 import ../../lazy/lazy.bend as Lazy
 
+# is there a tab among the chars? hit: a char before these was one
+def has_tab.go(cs: List<&2, Char>, hit: Bool) -> Bool:
+  match cs hit:
+    case _cs True{}:
+      True{}
+    case Nil{} False{}:
+      False{}
+    case Con{c, t} False{}:
+      has_tab.go(t, Char.is_eq(c, '\t'))
+
 # is there a tab among the chars?
 def has_tab(cs: List<&2, Char>) -> Bool:
-  match cs:
-    case Nil{}:
-      False{}
-    case Con{c, t}:
-      Lazy.or_else(Char.is_eq(c, '\t'), _u => has_tab(t))
+  has_tab.go(cs, False{})
 
 # does the line end in whitespace?
 def trailing(cs: List<&2, Char>) -> Bool:
@@ -74,10 +80,10 @@ def unimported(toks: List<&2, Lex.Tok>, start: Bool, cutting: Bool) -> List<&2, 
         _v => Lex.Tok{k, t, l, c} <> unimported(rest, False{}, False{}))
 
 def check.line(+path: String, +n: U32, +cs: List<&2, Char>, +more: List<&2, F.Finding>) -> List<&2, F.Finding>:
-  +len = U32.from_nat(List.length(&2, Char, cs))
-  Bool.pick(List<&2, F.Finding>, trailing(cs),
-    F.Finding{path, n, (len - 1 : U32), 1, "space", "Line has trailing whitespace."} <> more,
-    Bool.pick(List<&2, F.Finding>, has_tab(cs),
+  Lazy.either(List<&2, F.Finding>, trailing(cs),
+    _u => F.Finding{path, n, (U32.from_nat(List.length(&2, Char, cs)) - 1 : U32), 1, "space",
+      "Line has trailing whitespace."} <> more,
+    _v => Bool.pick(List<&2, F.Finding>, has_tab(cs),
       F.Finding{path, n, 0, 1, "space", "Line contains a tab; indent with spaces."} <> more, more))
 
 def check.go(lines: List<&2, String>, +path: String, +n: U32) -> List<&2, F.Finding>:

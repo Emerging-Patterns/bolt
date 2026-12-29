@@ -210,9 +210,8 @@ def check.go(binds: List<&2, Bind.Bind>, +h: Hits, +fl: List<&2, U32>, +path: St
       Nil{}
     case Con{Bind.Bind{+name, +line, +col, +kind, note}, rest}:
       +more = check.go(rest, h, fl, path)
-      +shown = reportable(kind, note, line, fl)
-      +hit = Bool.and(shown, Bool.not(String.starts_with(name, "_")))
-      Bool.pick(List<&2, F.Finding>, Lazy.and_then(hit, _u => Bool.not(seen(h, line, col))),
+      +dead = Lazy.and_then(Bool.not(String.starts_with(name, "_")), _u => Bool.not(seen(h, line, col)))
+      Bool.pick(List<&2, F.Finding>, Lazy.and_then(dead, _u => reportable(kind, note, line, fl)),
         F.Finding{path, line, col, U32.from_nat(String.length(name)), "unused",
           what(kind) ++ " " ++ name ++ " is never used."} <> more, more)
 
