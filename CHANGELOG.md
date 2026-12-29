@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.93.0](https://github.com/Emerging-Patterns/bolt/compare/v1.92.0...v1.93.0) (2026-12-29)
+
+
+### Performance Improvements
+
+* bolt check takes half the time on a large project ([#484](https://github.com/Emerging-Patterns/bolt/issues/484)) ([ae30121](https://github.com/Emerging-Patterns/bolt/commit/ae3012119bdd34e9ce433371bfa486562bd96d11))
+
 ## [1.92.0](https://github.com/Emerging-Patterns/bolt/compare/v1.91.0...v1.92.0) (2026-12-29)
 
 
