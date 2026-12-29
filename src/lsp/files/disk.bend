@@ -8,11 +8,20 @@ import Base
 import ./service.bend as S
 import ../../walk/disk.bend as WalkDisk
 
+# the texts read, last first, as one text: a file read in one go is its text
+# as it came
+def whole.text(acc: List<&2, String>) -> String:
+  match acc:
+    case Con{t, Nil{}}:
+      t
+    case more:
+      String.concat(List.reverse(&2, String, more))
+
 # the texts read, last first, as one text; the file closed
 def whole.end(file: File, acc: List<&2, String>) -> IO(Maybe<&2, String>):
   do IO<Maybe<&2, String>>:
     File.close(file)
-    return Some{String.concat(List.reverse(&2, String, acc))}
+    return Some{whole.text(acc)}
 
 # a file that cannot be read to its end has no text; the file closed
 def whole.fail(file: File) -> IO(Maybe<&2, String>):
