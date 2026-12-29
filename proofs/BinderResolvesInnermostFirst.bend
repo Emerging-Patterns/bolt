@@ -220,6 +220,36 @@ def rs.code(+name: String, als: List<&2, String>) -> Bind.Target:
   Lazy.stop(Bind.Target, Bool.not(Bool.and(String.contains(name, "."), Bind.has(als, head))), Bind.TFree{},
     _u => Bind.TQual{head, Bind.rest_of(cs)})
 
+# the binder cuts a name only when it has a dot, which changes nothing
+law rs.cut:
+  for c: Bool
+  for +name: String
+  for als: List<&2, String>
+  {Bind.resolve.qual(c, name, als)
+    == Lazy.stop(Bind.Target, Bool.not(Bool.and(c, Bind.has(als, Bind.head_of(String.to_list(name))))), Bind.TFree{},
+      _u => Bind.TQual{Bind.head_of(String.to_list(name)), Bind.rest_of(String.to_list(name))}) : Bind.Target}
+
+def rs.cut(c, _name, _als):
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# a stop is a pick
+law rs.stop:
+  for c: Bool
+  for -a: Bind.Target
+  for -b: Bind.Target
+  {Lazy.stop(Bind.Target, c, a, _u => b) == Bool.pick(Bind.Target, c, a, b) : Bind.Target}
+
+def rs.stop(c, _a, _b):
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
 # a name no binder holds: an item, else what its dot and alias make of it
 law rs.none:
   for +name: String
@@ -232,8 +262,18 @@ def rs.none(name, its, als):
   %M3.ic.indexed(its, name) : {Bind.resolve.local(None{}, name, Bind.Names{its, als, Bind.index(its)})
     == Bool.pick(Bind.Target, _, Bind.TItem{name}, Laws.res.qual(Laws.res.after(name), Laws.res.before(name), als))
     : Bind.Target}
+  +it = Bind.indexed(Bind.index(its), name)
+  +cut = Bind.resolve.qual(String.contains(name, "."), name, als)
+  %Equal.sym(Bind.Target, Lazy.stop(Bind.Target, it, Bind.TItem{name}, _u => cut),
+      Bool.pick(Bind.Target, it, Bind.TItem{name}, cut), rs.stop(it, Bind.TItem{name}, cut)) :
+    {_ == Bool.pick(Bind.Target, it, Bind.TItem{name}, Laws.res.qual(Laws.res.after(name), Laws.res.before(name), als))
+      : Bind.Target}
+  %Equal.sym(Bind.Target, cut, rs.code(name, als), rs.cut(String.contains(name, "."), name, als)) :
+    {Bool.pick(Bind.Target, it, Bind.TItem{name}, _)
+      == Bool.pick(Bind.Target, it, Bind.TItem{name}, Laws.res.qual(Laws.res.after(name), Laws.res.before(name), als))
+      : Bind.Target}
   Equal.cong(Bind.Target, Bind.Target,
-    x => Bool.pick(Bind.Target, Bind.indexed(Bind.index(its), name), Bind.TItem{name}, x),
+    x => Bool.pick(Bind.Target, it, Bind.TItem{name}, x),
     rs.code(name, als),
     Laws.res.qual(Laws.res.after(name), Laws.res.before(name), als),
     Equal.trans(Bind.Target,
