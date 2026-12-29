@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.92.0](https://github.com/Emerging-Patterns/bolt/compare/v1.91.0...v1.92.0) (2026-12-29)
+
+
+### Performance Improvements
+
+* bolt format formats files side by side ([#482](https://github.com/Emerging-Patterns/bolt/issues/482)) ([b4a0cf2](https://github.com/Emerging-Patterns/bolt/commit/b4a0cf2b448f85f730ee2d3667fbff55ba72e325))
+
 ## [1.91.0](https://github.com/Emerging-Patterns/bolt/compare/v1.90.0...v1.91.0) (2026-12-28)
 
 
