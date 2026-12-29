@@ -641,7 +641,7 @@ def encoding.of(+msg: J.Json, e: Enc.Enc) -> Enc.Enc:
   encoding(method(name_of(msg)), Ezjson.get(msg, "params"), e)
 
 # one message: its method's work, then step's decision on it
-def handle(  # noqa: L001 LSP IO glue
+def handle.standard(
   ~fs: F.Files,
   ~ck: C.Checker,
   e: Enc.Enc,
@@ -652,6 +652,50 @@ def handle(  # noqa: L001 LSP IO glue
   do IO<Out>:
     w : Work <- work(~fs, ~ck, e, m, Ezjson.get(msg, "params"), docs)
     return step(m, id_of(msg), w)
+
+def handle.proof.go(
+  has_id: Bool,
+  ck: C.Checker,
+  +action: String,
+  +msg: J.Json,
+  +docs: List<&2, Docs.Doc>
+) -> IO(Out):
+  match has_id:
+    case False{}:
+      IO.pure(Out, Out{[], False{}, docs})
+    case True{}:
+      +params = Ezjson.get(msg, "params")
+      key = Bool.pick(String, String.eq(action, "find"), "query", "hole")
+      hole = Maybe.default(&2, String, Ezjson.as_str(Ezjson.get(params, key)), "")
+      do IO<Out>:
+        raw : String <- C.request(ck, action, Proto.path(uri_of(params)), hole, docs)
+        return step.go(RRequest{}, id_of(msg), answered(Maybe.default(&2, J.Json, Ezjson.parse(raw), J.JNull{}), docs))
+
+# Only a custom request runs the checker and gets a response.
+def handle.proof(ck: C.Checker, action: String, +msg: J.Json, docs: List<&2, Docs.Doc>) -> IO(Out):
+  handle.proof.go(Ezjson.has(msg, "id"), ck, action, msg, docs)
+
+def handle.named(
+  ~fs: F.Files,
+  ~ck: C.Checker,
+  e: Enc.Enc,
+  proof: Bool,
+  name: String,
+  msg: J.Json,
+  docs: List<&2, Docs.Doc>
+) -> IO(Out):
+  match proof:
+    case True{}:
+      handle.proof(ck, String.drop(name, 5n), msg, docs)
+    case False{}:
+      handle.standard(~fs, ~ck, e, msg, docs)
+
+# Dispatch an editor request over the synchronized documents.
+def handle(~fs: F.Files, ~ck: C.Checker, e: Enc.Enc, +msg: J.Json, docs: List<&2, Docs.Doc>) -> IO(Out):
+  +name = name_of(msg)
+  proof = Bool.or(Bool.or(String.eq(name, "bolt/find"), String.eq(name, "bolt/goal")),
+    Bool.or(String.eq(name, "bolt/suggest"), String.eq(name, "bolt/explain")))
+  handle.named(~fs, ~ck, e, proof, name, msg, docs)
 
 # a parsed message, or null when it did not parse
 def decoded(m: Maybe<&2, J.Json>) -> J.Json:

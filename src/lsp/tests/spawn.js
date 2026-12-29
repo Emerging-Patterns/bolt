@@ -52,6 +52,43 @@ setTimeout(() => fail("timed out"), 20000);
   const long = await recv();
   if (long.method !== "textDocument/publishDiagnostics" || long.params.uri !== big)
     fail("long document: " + JSON.stringify(long).slice(0, 200));
+  send({ jsonrpc: "2.0", method: "textDocument/didClose", params: { textDocument: { uri: big } } });
+  await published(big, false);
+  send({ jsonrpc: "2.0", method: "textDocument/didOpen",
+    params: { textDocument: { uri, version: 5, text: fixed } } });
+  await published(uri, false);
+  send({ jsonrpc: "2.0", method: "textDocument/didOpen",
+    params: { textDocument: { uri: live, version: 1, text: uses } } });
+  await published(live, false);
+  const proof = "import Base\n\n# é€😀\nlaw same:\n  for n: Nat\n  {n == n : Nat}\n\ndef same(n):\n  ?step\n";
+  const request = async action => {
+    const method = "bolt/" + action;
+    const params = { textDocument: { uri: live }, query: "{x == x : Nat}" };
+    const id = action === "goal" ? 0 : action;
+    send({ jsonrpc: "2.0", method, params });
+    send({ jsonrpc: "2.0", id, method, params });
+    const { result, id: reply } = await recv();
+    if (reply !== id) fail("unexpected response to notification or wrong request id");
+    if (!result?.ok || result.version !== 1 || result.command !== action) fail("bad " + action + " response");
+    return result.data;
+  };
+  change(live, proof, 2);
+  await published(live, true);
+  if ((await request("find")).matches[0]?.name !== "same") fail("unsaved search");
+  if ((await request("goal")).goals[0]?.name !== "step") fail("unsaved goal");
+  if (!(await request("explain")).raw.includes("?step")) fail("unsaved explanation");
+  if ((await request("suggest")).solutions[0] !== "{==}") fail("missing checked solution");
+  change(live, proof.replace("n == n", "n == 0n"), 3);
+  await published(live, true);
+  if ((await request("suggest")).solutions.length) fail("suggested a false proof");
+  // Split law and proof across two unsaved documents with an import alias.
+  change(uri, proof.split("def same")[0], 6);
+  await published(uri, true);
+  change(live, "import Base\nimport ./mistyped.bend as L\n\ndef L.same(n):\n  ?step\n", 4);
+  await published(live, true);
+  if ((await request("goal")).goals[0]?.name !== "step") fail("aliased goal");
+  if ((await request("suggest")).solutions[0] !== "{==}") fail("aliased suggestion");
+  if (fs.readFileSync(fixture, "utf8") !== original || fs.existsSync(sibling)) fail("changed editor files");
   send({ jsonrpc: "2.0", id: 3, method: "shutdown" });
   await recv();
   send({ jsonrpc: "2.0", method: "exit" });
