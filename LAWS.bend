@@ -35,6 +35,9 @@ import ./laws/ConfigLimitsResolve.bend as ConfigLimitsResolve
 import ./laws/RulesRunAtConfiguredLimits.bend as RulesRunAtConfiguredLimits
 import ./laws/SizeReportsOversizedDefs.bend as SizeReportsOversizedDefs
 import ./laws/IdleReportsParametersOnlyPassedBack.bend as IdleReportsParametersOnlyPassedBack
+import ./laws/FindEmptyIndex.bend as FindEmptyIndex
+import ./laws/FindMatchesUppercaseBinders.bend as FindMatchesUppercaseBinders
+import ./laws/FindAvoidsCapture.bend as FindAvoidsCapture
 import ./laws/SpareReportsUnnamedImports.bend as SpareReportsUnnamedImports
 import ./laws/NegateReportsNegatedComparisons.bend as NegateReportsNegatedComparisons
 import ./laws/NumeralReportsConvertedLiterals.bend as NumeralReportsConvertedLiterals
