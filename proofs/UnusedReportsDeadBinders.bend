@@ -345,17 +345,26 @@ law unused.seen:
 def unused.seen(uses, line, col):
   unused.exact(uses, line, col)
 
-# a stop at the first False is Bool.and
-law unused.and:
-  for a: Bool
-  for -b: Bool
-  {Lazy.and_then(a, _u => b) == Bool.and(a, b) : Bool}
+# asked in the order the rule asks, three tests are the law's
+law unused.order:
+  for named: Bool
+  for free: Bool
+  for kept: Bool
+  {Lazy.and_then(Lazy.and_then(named, _u => free), _v => kept) == Bool.and(Bool.and(kept, named), free) : Bool}
 
-def unused.and(a, _b):
-  match a:
-    case True{}:
+def unused.order(named, free, kept):
+  match named free kept:
+    case True{} True{} True{}:
       {==}
-    case False{}:
+    case True{} True{} False{}:
+      {==}
+    case True{} False{} True{}:
+      {==}
+    case True{} False{} False{}:
+      {==}
+    case False{} _f True{}:
+      {==}
+    case False{} _f False{}:
       {==}
 
 # the rule's finding test for a binder is the law's
@@ -367,36 +376,21 @@ law unused.hit:
   for +col: U32
   for +uses: List<&2, Bind.Use>
   for +fl: List<&2, U32>
-  {Lazy.and_then(Bool.and(Unused.reportable(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-      _u => Bool.not(Unused.seen(Unused.index(uses), line, col)))
+  {Lazy.and_then(Lazy.and_then(Bool.not(String.starts_with(name, "_")),
+        _u => Bool.not(Unused.seen(Unused.index(uses), line, col))), _v => Unused.reportable(k, note, line, fl))
     == Bool.and(Bool.and(Laws.unused.kept(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
       Bool.not(Laws.unused.seen(uses, line, col))) : Bool}
 
 def unused.hit(k, name, note, line, col, uses, fl):
+  +named = Bool.not(String.starts_with(name, "_"))
   +sr = Unused.seen(Unused.index(uses), line, col)
-  Equal.trans(Bool,
-    Lazy.and_then(Bool.and(Unused.reportable(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-      _u => Bool.not(sr)),
-    Bool.and(Bool.and(Unused.reportable(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-      Bool.not(sr)),
-    Bool.and(Bool.and(Laws.unused.kept(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-      Bool.not(Laws.unused.seen(uses, line, col))),
-    unused.and(Bool.and(Unused.reportable(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-      Bool.not(sr)),
-    Equal.trans(Bool,
-      Bool.and(Bool.and(Unused.reportable(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-        Bool.not(sr)),
-      Bool.and(Bool.and(Laws.unused.kept(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-        Bool.not(sr)),
-      Bool.and(Bool.and(Laws.unused.kept(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-        Bool.not(Laws.unused.seen(uses, line, col))),
-      Equal.cong(Bool, Bool,
-        z => Bool.and(Bool.and(z, Bool.not(String.starts_with(name, "_"))), Bool.not(sr)),
-        Unused.reportable(k, note, line, fl), Laws.unused.kept(k, note, line, fl), unused.kind(k, note, line, fl)),
-      Equal.cong(Bool, Bool,
-        z => Bool.and(Bool.and(Laws.unused.kept(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-          Bool.not(z)),
-        sr, Laws.unused.seen(uses, line, col), unused.seen(uses, line, col))))
+  %unused.kind(k, note, line, fl) : {Lazy.and_then(Lazy.and_then(named, _u => Bool.not(sr)),
+      _v => Unused.reportable(k, note, line, fl))
+    == Bool.and(Bool.and(_, named), Bool.not(Laws.unused.seen(uses, line, col))) : Bool}
+  %unused.seen(uses, line, col) : {Lazy.and_then(Lazy.and_then(named, _u => Bool.not(sr)),
+      _v => Unused.reportable(k, note, line, fl))
+    == Bool.and(Bool.and(Unused.reportable(k, note, line, fl), named), Bool.not(_)) : Bool}
+  unused.order(named, Bool.not(sr), Unused.reportable(k, note, line, fl))
 
 # over the binder list, the rule counts what the law counts
 law unused.go:
@@ -413,8 +407,8 @@ def unused.go(binds, uses, fl, path):
       {==}
     case Con{Bind.Bind{+name, +line, +col, +k, +note}, +rest}:
       +m = Laws.unused.count(rest, uses, fl)
-      +b = Lazy.and_then(Bool.and(Unused.reportable(k, note, line, fl), Bool.not(String.starts_with(name, "_"))),
-        _u => Bool.not(Unused.seen(Unused.index(uses), line, col)))
+      +b = Lazy.and_then(Lazy.and_then(Bool.not(String.starts_with(name, "_")),
+          _u => Bool.not(Unused.seen(Unused.index(uses), line, col))), _v => Unused.reportable(k, note, line, fl))
       Equal.trans(Nat,
         List.length(&2, F.Finding,
           Unused.check.go(Bind.Bind{name, line, col, k, note} <> rest, Unused.index(uses), fl, path)),

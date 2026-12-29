@@ -303,13 +303,252 @@ def Laws.loads_passes_plain_def(kids, body, rest, e, o):
 def Laws.loads_passes_type(_kids, _body, _rest):
   {==}
 
+# once a name was found, the answer is True whatever follows
+law spare.hit:
+  for toks: List<&2, Lex.Tok>
+  for prefix: String
+  for skip: Bool
+  {Links.names.go(toks, prefix, skip, True{}) == True{} : Bool}
+
+def spare.hit(toks, _prefix, _skip):
+  match toks:
+    case Nil{}:
+      {==}
+    case Con{Lex.Tok{_k, _t, _l, _c}, _rest}:
+      {==}
+
+# one dotted name: found, both answers are True; else the rest decides
+law spare.dot:
+  for hit: Bool
+  for +rest: List<&2, Lex.Tok>
+  for +prefix: String
+  for ih: {Links.names.go(Links.dots(rest, False{}), prefix, False{}, False{})
+    == Links.names.go(rest, prefix, False{}, False{}) : Bool}
+  {Links.names.go(Links.dots(rest, False{}), prefix, False{}, hit) == Links.names.go(rest, prefix, False{}, hit)
+    : Bool}
+
+def spare.dot(hit, rest, prefix, ih):
+  match hit:
+    case True{}:
+      Equal.trans(Bool, Links.names.go(Links.dots(rest, False{}), prefix, False{}, True{}), True{},
+        Links.names.go(rest, prefix, False{}, True{}), spare.hit(Links.dots(rest, False{}), prefix, False{}),
+        Equal.sym(Bool, Links.names.go(rest, prefix, False{}, True{}), True{}, spare.hit(rest, prefix, False{})))
+    case False{}:
+      ih
+
+# the dotted names a file keeps answer for an alias as its tokens do
+law spare.dots:
+  for toks: List<&2, Lex.Tok>
+  for +prefix: String
+  for skip: Bool
+  {Links.names.go(Links.dots(toks, skip), prefix, False{}, False{}) == Links.names.go(toks, prefix, skip, False{})
+    : Bool}
+
+def spare.dots(toks, prefix, skip):
+  match toks skip:
+    case Nil{} _s:
+      {==}
+    case Con{Lex.Tok{Lex.TNewline{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TNewline{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TKey{}, +t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TKey{}, +t, _l, _c}, rest} False{}:
+      +on = String.eq(t, "import")
+      %Equal.sym(Bool, Bool.and(Bool.not(on), False{}), False{}, spare.and_f(Bool.not(on))) :
+        {Links.names.go(Links.dots(rest, on), prefix, False{}, False{}) == Links.names.go(rest, prefix, on, _) : Bool}
+      spare.dots(rest, prefix, on)
+    case Con{Lex.Tok{Lex.TDotted{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TDotted{}, +t, _l, _c}, +rest} False{}:
+      spare.dot(String.starts_with(t, prefix), rest, prefix, spare.dots(rest, prefix, False{}))
+    case Con{Lex.Tok{Lex.TName{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TName{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TUpper{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TUpper{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TWild{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TWild{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TNum{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TNum{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TStr{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TStr{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TChar{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TChar{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TComment{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TComment{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TSpace{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TSpace{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TOp{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TOp{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TColon{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TColon{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TEq{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TEq{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TBind{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TBind{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TArrow{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TArrow{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TLam{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TLam{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TAll{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TAll{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TAmp{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TAmp{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TOpen{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TOpen{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TClose{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TClose{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+    case Con{Lex.Tok{Lex.TComma{}, _t, _l, _c}, rest} True{}:
+      spare.dots(rest, prefix, True{})
+    case Con{Lex.Tok{Lex.TComma{}, _t, _l, _c}, rest} False{}:
+      spare.dots(rest, prefix, False{})
+
+# an import is named by the dotted names alone
+law spare.names:
+  for toks: List<&2, Lex.Tok>
+  for alias: String
+  {Links.names(Links.dots(toks, False{}), alias) == Links.names(toks, alias) : Bool}
+
+def spare.names(toks, alias):
+  spare.dots(toks, alias ++ ".", False{})
+
+# so a file names an import by them exactly when it does by its tokens
+law spare.uses:
+  for items: List<&2, Outline.Item>
+  for +toks: List<&2, Lex.Tok>
+  {Links.uses(items, Links.dots(toks, False{})) == Links.uses(items, toks) : Bool}
+
+def spare.uses(items, toks):
+  match items:
+    case Nil{}:
+      {==}
+    case Con{Outline.Item{Outline.IImport{}, +name, _line, _sig, _doc, +path}, rest}:
+      +own = Bool.not(String.eq(name, path))
+      +ds = Links.dots(toks, False{})
+      %spare.names(toks, name) : {Lazy.or_else(Lazy.and_then(own, _u => Links.names(ds, name)),
+          _v => Links.uses(rest, ds))
+        == Lazy.or_else(Lazy.and_then(own, _u => _), _v => Links.uses(rest, toks)) : Bool}
+      %spare.uses(rest, toks) : {Lazy.or_else(Lazy.and_then(own, _u => Links.names(ds, name)),
+          _v => Links.uses(rest, ds))
+        == Lazy.or_else(Lazy.and_then(own, _u => Links.names(ds, name)), _v => _) : Bool}
+      {==}
+    case Con{Outline.Item{Outline.IDef{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.uses(rest, toks)
+    case Con{Outline.Item{Outline.ILaw{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.uses(rest, toks)
+    case Con{Outline.Item{Outline.IType{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.uses(rest, toks)
+    case Con{Outline.Item{Outline.ICtor{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.uses(rest, toks)
+    case Con{Outline.Item{Outline.ILocal{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.uses(rest, toks)
+
+# and its unnamed imports are the same
+law spare.all:
+  for items: List<&2, Outline.Item>
+  for +toks: List<&2, Lex.Tok>
+  for +from: String
+  {Links.spares(items, Links.dots(toks, False{}), from) == Links.spares(items, toks, from) : List<&2, Links.Spare>}
+
+def spare.all(items, toks, from):
+  match items:
+    case Nil{}:
+      {==}
+    case Con{Outline.Item{Outline.IImport{}, +name, +line, _sig, _doc, +path}, +rest}:
+      +own = Links.local(name, path)
+      +ds = Links.dots(toks, False{})
+      +it = {Links.Spare{name, Imports.resolve(from, path), line} : Links.Spare}
+      +got = Links.spares(rest, ds, from)
+      %spare.all(rest, toks, from) : {Bool.pick(List<&2, Links.Spare>,
+          Lazy.and_then(own, _u => Bool.not(Links.names(ds, name))), it <> got, got)
+        == Bool.pick(List<&2, Links.Spare>, Lazy.and_then(own, _u => Bool.not(Links.names(toks, name))), it <> _, _)
+        : List<&2, Links.Spare>}
+      %spare.names(toks, name) : {Bool.pick(List<&2, Links.Spare>,
+          Lazy.and_then(own, _u => Bool.not(Links.names(ds, name))), it <> got, got)
+        == Bool.pick(List<&2, Links.Spare>, Lazy.and_then(own, _u => Bool.not(_)), it <> got, got)
+        : List<&2, Links.Spare>}
+      {==}
+    case Con{Outline.Item{Outline.IDef{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.all(rest, toks, from)
+    case Con{Outline.Item{Outline.ILaw{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.all(rest, toks, from)
+    case Con{Outline.Item{Outline.IType{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.all(rest, toks, from)
+    case Con{Outline.Item{Outline.ICtor{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.all(rest, toks, from)
+    case Con{Outline.Item{Outline.ILocal{}, _n, _line, _sig, _doc, _p}, rest}:
+      spare.all(rest, toks, from)
+
+# the import rule read by the dotted names, one import at a time
+law spare.spare:
+  for +items: List<&2, Outline.Item>
+  for +toks: List<&2, Lex.Tok>
+  for +from: String
+  {Links.spare(items, toks, from)
+    == Lazy.stop(List<&2, Links.Spare>, Bool.not(Links.uses(items, toks)), [], _u => Links.spares(items, toks, from))
+    : List<&2, Links.Spare>}
+
+def spare.spare(items, toks, from):
+  +ds = Links.dots(toks, False{})
+  %spare.uses(items, toks) : {Lazy.stop(List<&2, Links.Spare>, Bool.not(Links.uses(items, ds)), [],
+      _u => Links.spares(items, ds, from))
+    == Lazy.stop(List<&2, Links.Spare>, Bool.not(_), [], _u => Links.spares(items, toks, from))
+    : List<&2, Links.Spare>}
+  %spare.all(items, toks, from) : {Lazy.stop(List<&2, Links.Spare>, Bool.not(Links.uses(items, ds)), [],
+      _u => Links.spares(items, ds, from))
+    == Lazy.stop(List<&2, Links.Spare>, Bool.not(Links.uses(items, ds)), [], _u => _) : List<&2, Links.Spare>}
+  {==}
+
 def Laws.spare_needs_named_import(items, toks, from, e):
+  %Equal.sym(List<&2, Links.Spare>, Links.spare(items, toks, from), Lazy.stop(List<&2, Links.Spare>,
+    Bool.not(Links.uses(items, toks)), [], _u => Links.spares(items, toks, from)), spare.spare(items, toks, from)) :
+    {_ == Nil{} : List<&2, Links.Spare>}
   s = Equal.sym(Bool, Links.uses(items, toks), False{}, e)
   %s : {Lazy.stop(List<&2, Links.Spare>, Bool.not(_), [], _u => Links.spares(items, toks, from)) == Nil{}
     : List<&2, Links.Spare>}
   {==}
 
 def Laws.spare_lists_unnamed(items, toks, from, e):
+  %Equal.sym(List<&2, Links.Spare>, Links.spare(items, toks, from), Lazy.stop(List<&2, Links.Spare>,
+    Bool.not(Links.uses(items, toks)), [], _u => Links.spares(items, toks, from)), spare.spare(items, toks, from)) :
+    {_ == Links.spares(items, toks, from) : List<&2, Links.Spare>}
   s = Equal.sym(Bool, Links.uses(items, toks), True{}, e)
   %s : {Lazy.stop(List<&2, Links.Spare>, Bool.not(_), [], _u => Links.spares(items, toks, from))
     == Links.spares(items, toks, from) : List<&2, Links.Spare>}
@@ -360,20 +599,6 @@ def Laws.local_needs_relative_path(name, path, e):
   s = Equal.sym(Bool, String.starts_with(path, "."), False{}, e)
   %s : {Bool.and(Bool.not(String.eq(name, path)), _) == False{} : Bool}
   spare.and_f(Bool.not(String.eq(name, path)))
-
-# once a name was found, the answer is True whatever follows
-law spare.hit:
-  for toks: List<&2, Lex.Tok>
-  for prefix: String
-  for skip: Bool
-  {Links.names.go(toks, prefix, skip, True{}) == True{} : Bool}
-
-def spare.hit(toks, _prefix, _skip):
-  match toks:
-    case Nil{}:
-      {==}
-    case Con{Lex.Tok{_k, _t, _l, _c}, _rest}:
-      {==}
 
 def Laws.names_sees_dotted_name(t, _l, _c, rest, prefix, e):
   s = Equal.sym(Bool, String.starts_with(t, prefix), True{}, e)

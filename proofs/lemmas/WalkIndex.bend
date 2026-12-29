@@ -170,6 +170,24 @@ def wi.seek(xs, d):
   Equal.trans(Bool, Bind.indexed(Bind.index(xs), d), Bind.has_item(xs, d), Imports.seek(xs, d),
     L1.index_finds(xs, d), wi.has(xs, d))
 
+# a test, then another, or a third: the three in turn
+law wi.either:
+  for a: Bool
+  for -b: Bool
+  for -c: Bool
+  {Lazy.or_else(a, _u => Bool.or(b, c)) == Bool.or(Lazy.or_else(a, _u => b), c) : Bool}
+
+def wi.either(a, _bb, _cc):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# the files a step found, with the index of them before the files seen
+def wi.kept(+found: List<&2, String>, seen: List<&2, String>) -> Imports.Fresh:
+  Imports.Fresh{found, Bind.index(List.append(&2, String, found, seen))}
+
 # paths put onto the index of others are the index of them all
 law wi.onto:
   for xs: List<&2, String>
@@ -187,12 +205,56 @@ def wi.onto(xs, ys):
           == Bind.index(List.append(&2, String, x <> rest, ys)) : Bind.Index}
       {==}
 
-# the files found off the indexes are fresh.fast's
+# the scan of two lists end to end is the scan of the first, then of the second
+law wi.both:
+  for xs: List<&2, String>
+  for +ys: List<&2, String>
+  for +d: String
+  {Imports.seek(List.append(&2, String, xs, ys), d) == Bool.or(Imports.seek(xs, d), Imports.seek(ys, d)) : Bool}
+
+def wi.both(xs, ys, d):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +rest}:
+      %Equal.sym(Bool, Imports.seek(List.append(&2, String, rest, ys), d),
+        Bool.or(Imports.seek(rest, d), Imports.seek(ys, d)), wi.both(rest, ys, d)) :
+        {Lazy.or_else(String.eq(h, d), _u => _) == Bool.or(Imports.seek(h <> rest, d), Imports.seek(ys, d)) : Bool}
+      wi.either(String.eq(h, d), Imports.seek(rest, d), Imports.seek(ys, d))
+
+# a target put on or not, by what the scans say, and the index with it: the
+# list and its index stay in step
+law wi.put_on:
+  for a: Bool
+  for b: Bool
+  for c: Bool
+  for +d: String
+  for +more: List<&2, String>
+  for +seen: List<&2, String>
+  {Imports.fresh.put(Lazy.and_then(Bool.not(Bool.or(a, b)), _u => c), d, more,
+    Bind.index(List.append(&2, String, more, seen)))
+    == wi.kept(Bool.pick(List<&2, String>, Lazy.and_then(Bool.not(a), _u => Lazy.and_then(Bool.not(b), _v => c)),
+      d <> more, more), seen) : Imports.Fresh}
+
+def wi.put_on(a, b, c, d, more, seen):
+  match a b c:
+    case True{} _b _c:
+      {==}
+    case False{} True{} _c:
+      {==}
+    case False{} False{} True{}:
+      {==}
+    case False{} False{} False{}:
+      {==}
+
+# one step finds fresh.fast's files, and the index it leaves is the one of
+# those files before the ones seen
 law wi.fresh:
   for ds: List<&2, String>
   for +seen: List<&2, String>
   for +read: List<&2, String>
-  {Imports.fresh.ix(ds, Bind.index(seen), Bind.index(read)) == Imports.fresh.fast(ds, seen, read) : List<&2, String>}
+  {Imports.fresh.ix(ds, Bind.index(seen), Bind.index(read)) == wi.kept(Imports.fresh.fast(ds, seen, read), seen)
+    : Imports.Fresh}
 
 def wi.fresh(ds, seen, read):
   match ds:
@@ -200,17 +262,17 @@ def wi.fresh(ds, seen, read):
       {==}
     case Con{+d, +rest}:
       +more = Imports.fresh.fast(rest, seen, read)
-      %Equal.sym(List<&2, String>, Imports.fresh.ix(rest, Bind.index(seen), Bind.index(read)), more,
+      +all = List.append(&2, String, more, seen)
+      %Equal.sym(Imports.Fresh, Imports.fresh.ix(rest, Bind.index(seen), Bind.index(read)), wi.kept(more, seen),
         wi.fresh(rest, seen, read)) :
-        {Bool.pick(List<&2, String>, Lazy.and_then(Bool.not(Imports.seek(_, d)),
-          _u => Lazy.and_then(Bool.not(Bind.indexed(Bind.index(seen), d)), _v => Bind.indexed(Bind.index(read), d))),
-          d <> _, _) == Imports.fresh.fast(d <> rest, seen, read) : List<&2, String>}
-      %Equal.sym(Bool, Bind.indexed(Bind.index(seen), d), Imports.seek(seen, d), wi.seek(seen, d)) :
-        {Bool.pick(List<&2, String>, Lazy.and_then(Bool.not(Imports.seek(more, d)),
-          _u => Lazy.and_then(Bool.not(_), _v => Bind.indexed(Bind.index(read), d))),
-          d <> more, more) == Imports.fresh.fast(d <> rest, seen, read) : List<&2, String>}
+        {Imports.fresh.ask(d, _, Bind.index(read)) == wi.kept(Imports.fresh.fast(d <> rest, seen, read), seen)
+          : Imports.Fresh}
+      %Equal.sym(Bool, Bind.indexed(Bind.index(all), d), Bool.or(Imports.seek(more, d), Imports.seek(seen, d)),
+        Equal.trans(Bool, Bind.indexed(Bind.index(all), d), Imports.seek(all, d),
+          Bool.or(Imports.seek(more, d), Imports.seek(seen, d)), wi.seek(all, d), wi.both(more, seen, d))) :
+        {Imports.fresh.put(Lazy.and_then(Bool.not(_), _u => Bind.indexed(Bind.index(read), d)), d, more,
+          Bind.index(all)) == wi.kept(Imports.fresh.fast(d <> rest, seen, read), seen) : Imports.Fresh}
       %Equal.sym(Bool, Bind.indexed(Bind.index(read), d), Imports.seek(read, d), wi.seek(read, d)) :
-        {Bool.pick(List<&2, String>, Lazy.and_then(Bool.not(Imports.seek(more, d)),
-          _u => Lazy.and_then(Bool.not(Imports.seek(seen, d)), _v => _)),
-          d <> more, more) == Imports.fresh.fast(d <> rest, seen, read) : List<&2, String>}
-      {==}
+        {Imports.fresh.put(Lazy.and_then(Bool.not(Bool.or(Imports.seek(more, d), Imports.seek(seen, d))), _u => _), d,
+          more, Bind.index(all)) == wi.kept(Imports.fresh.fast(d <> rest, seen, read), seen) : Imports.Fresh}
+      wi.put_on(Imports.seek(more, d), Imports.seek(seen, d), Imports.seek(read, d), d, more, seen)

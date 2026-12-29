@@ -3,7 +3,6 @@
 # The scan moves as the lexer does, so at every char its flags are those of
 # the tokens cut so far and of the one still open.
 import Base
-import ../../src/lazy/lazy.bend as Lazy
 import ../../src/syntax/lex.bend as Lex
 import ../../src/syntax/outline.bend as Outline
 import ./LexAndTreeFacts.bend as M1
@@ -193,26 +192,23 @@ law sc.step.at:
   for +k: Lex.TokKind
   for +l: U32
   for +cl: U32
-  for +l0: U32
-  for +c0: U32
   for +sl: U32
   for +sc: U32
   for +buf: List<&2, Char>
   for +toks: List<&2, Lex.Tok>
-  for +m1: Lex.Mode
-  for +m2: Lex.Mode
-  for +k2: Lex.TokKind
-  {Outline.Scan{Bool.pick(Lex.Mode, on, m1, m2), Bool.pick(Bool, on, Lex.is_str(k), Lex.is_str(k2)),
+  for +cls: Lex.Class
+  {Outline.Scan{Bool.pick(Lex.Mode, on, Lex.after(m, cls), Lex.begin.mode(cls)),
+      Bool.pick(Bool, on, Lex.is_str(k), Lex.is_str(Lex.begin.kind(cls))),
       Bool.pick(List<&2, Bool>, Lex.is_newline(c),
-        Bool.pick(Bool, on, Lex.is_str(k), Lex.is_str(k2)) <> sc.flags(Lex.St{m, k, l, cl, sl, sc, buf, toks}),
+        Bool.pick(Bool, on, Lex.is_str(k), Lex.is_str(Lex.begin.kind(cls)))
+          <> sc.flags(Lex.St{m, k, l, cl, sl, sc, buf, toks}),
         sc.flags(Lex.St{m, k, l, cl, sl, sc, buf, toks}))}
-    == sc.of(Lazy.either(Lex.St, on, _u => Lex.St{m1, k, l, cl, sl, sc, c <> buf, toks},
-      _v => Lex.St{m2, k2, l, cl, l0, c0, [c], Lex.flush(k, sl, sc, buf, toks)})) : Outline.Scan}
+    == sc.of(Lex.step.go(on, cls, c, Lex.St{m, k, l, cl, sl, sc, buf, toks})) : Outline.Scan}
 
-def sc.step.at(on, c, _m, k, _l, _cl, _l0, _c0, sl, sc, buf, toks, m1, m2, k2):
+def sc.step.at(on, c, m, k, _l, _cl, sl, sc, buf, toks, cls):
   match on:
     case True{}:
-      Equal.cong(List<&2, Bool>, Outline.Scan, z => Outline.Scan{m1, Lex.is_str(k), z},
+      Equal.cong(List<&2, Bool>, Outline.Scan, z => Outline.Scan{Lex.after(m, cls), Lex.is_str(k), z},
         Bool.pick(List<&2, Bool>, Lex.is_newline(c),
           Lex.is_str(k) <> Outline.breaks(M1.rword(buf), Lex.is_str(k), sc.toks(toks)),
           Outline.breaks(M1.rword(buf), Lex.is_str(k), sc.toks(toks))),
@@ -225,7 +221,8 @@ def sc.step.at(on, c, _m, k, _l, _cl, _l0, _c0, sl, sc, buf, toks, m1, m2, k2):
           sc.last(M1.rword(buf), c, Lex.is_str(k), sc.toks(toks))))
     case False{}:
       Equal.cong(List<&2, Bool>, Outline.Scan,
-        z => Outline.Scan{m2, Lex.is_str(k2), Bool.pick(List<&2, Bool>, Lex.is_newline(c), Lex.is_str(k2) <> z, z)},
+        z => Outline.Scan{Lex.begin.mode(cls), Lex.is_str(Lex.begin.kind(cls)),
+          Bool.pick(List<&2, Bool>, Lex.is_newline(c), Lex.is_str(Lex.begin.kind(cls)) <> z, z)},
         Outline.breaks(M1.rword(buf), Lex.is_str(k), sc.toks(toks)), sc.toks(Lex.flush(k, sl, sc, buf, toks)),
         Equal.sym(List<&2, Bool>, sc.toks(Lex.flush(k, sl, sc, buf, toks)),
           Outline.breaks(M1.rword(buf), Lex.is_str(k), sc.toks(toks)), sc.flush(k, sl, sc, buf, toks)))
@@ -240,16 +237,13 @@ def sc.step(c, st):
   match st:
     case Lex.St{+m, +k, +l, +cl, +sl, +sc, +buf, +toks}:
       +cls = Lex.classify(c)
-      +nl = Lex.is_newline(c)
-      sc.step.at(Lex.continues(m, cls), c, m, k, Bool.pick(U32, nl, (l + 1 : U32), l),
-        Bool.pick(U32, nl, 0, (cl + 1 : U32)), l, cl, sl, sc, buf, toks, Lex.after(m, cls), Lex.begin.mode(cls),
-        Lex.begin.kind(cls))
+      sc.step.at(Lex.continues(m, cls), c, m, k, l, cl, sl, sc, buf, toks, cls)
 
 # every char: the scan of a text ends where the lexer does
 law sc.run:
   for s: String
   for +st: Lex.St
-  {Outline.scan(s, sc.of(st)) == sc.of(Lex.run(String.to_list(s), st)) : Outline.Scan}
+  {Outline.scan(s, sc.of(st)) == sc.of(Lex.run(s, st)) : Outline.Scan}
 
 def sc.run(s, st):
   match s:
@@ -257,7 +251,7 @@ def sc.run(s, st):
       {==}
     case SCon{+c, +rest}:
       %Equal.sym(Outline.Scan, Outline.scan.step(c, sc.of(st)), sc.of(Lex.step(c, st)), sc.step(c, st)) :
-        {Outline.scan(rest, _) == sc.of(Lex.run(String.to_list(rest), Lex.step(c, st))) : Outline.Scan}
+        {Outline.scan(rest, _) == sc.of(Lex.run(rest, Lex.step(c, st))) : Outline.Scan}
       sc.run(rest, Lex.step(c, st))
 
 # a finished lexer's flags are its tokens'
@@ -283,7 +277,7 @@ law sc.inside:
 
 def sc.inside(s):
   +st0 = {Lex.St{Lex.Fresh{}, Lex.TSpace{}, 0, 0, 0, 0, [], []} : Lex.St}
-  +end = Lex.run(String.to_list(s), st0)
+  +end = Lex.run(s, st0)
   Equal.trans(List<&2, Bool>, Outline.scan.flags(Outline.scan(s, sc.of(st0))), Outline.scan.flags(sc.of(end)),
     Outline.inside(Lex.finish(end)),
     Equal.cong(Outline.Scan, List<&2, Bool>, Outline.scan.flags, Outline.scan(s, sc.of(st0)), sc.of(end),

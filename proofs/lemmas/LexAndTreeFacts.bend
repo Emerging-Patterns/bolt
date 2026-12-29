@@ -3,7 +3,6 @@ import Base
 import ../../src/syntax/lex.bend as Lex
 import ../../src/rchars.bend as Rchars
 import ../../src/syntax/tree.bend as Tree
-import ../../src/lazy/lazy.bend as Lazy
 import ../../laws/TreeKeepsEveryToken.bend as L1
 
 # a string onto nothing is itself
@@ -127,15 +126,23 @@ def flush(_kind, _sl, _sc, buf, toks):
 
 # whichever state the step takes, it has read one char more
 law pick:
-  for +b: Bool
-  for -x: Lex.St
-  for -y: Lex.St
+  for b: Bool
+  for -c: Char
+  for -cls: Lex.Class
+  for -mode: Lex.Mode
+  for -kind: Lex.TokKind
+  for -line: U32
+  for -col: U32
+  for -sl: U32
+  for -sc: U32
+  for -buf: List<&2, Char>
+  for -toks: List<&2, Lex.Tok>
   for -z: String
-  for +ex: {seen(x) == z : String}
-  for +ey: {seen(y) == z : String}
-  {seen(Lazy.either(Lex.St, b, _u => x, _v => y)) == z : String}
+  for ex: {String.append(rspell(toks), rword(c <> buf)) == z : String}
+  for ey: {String.append(rspell(Lex.flush(kind, sl, sc, buf, toks)), rword([c])) == z : String}
+  {seen(Lex.step.go(b, cls, c, Lex.St{mode, kind, line, col, sl, sc, buf, toks})) == z : String}
 
-def pick(b, _x, _y, _z, ex, ey):
+def pick(b, _c, _cls, _mode, _kind, _line, _col, _sl, _sc, _buf, _toks, _z, ex, ey):
   match b:
     case True{}:
       ex
@@ -157,14 +164,7 @@ law step:
     == String.append(String.append(rspell(toks), rword(buf)), one(c)) : String}
 
 def step(c, mode, kind, line, col, sl, sc, buf, toks):
-  pick(Lex.continues(mode, Lex.classify(c)),
-    Lex.St{Lex.after(mode, Lex.classify(c)), kind,
-      Bool.pick(U32, Lex.is_newline(c), (line + 1 : U32), line),
-      Bool.pick(U32, Lex.is_newline(c), 0, (col + 1 : U32)), sl, sc, c <> buf, toks},
-    Lex.St{Lex.begin.mode(Lex.classify(c)), Lex.begin.kind(Lex.classify(c)),
-      Bool.pick(U32, Lex.is_newline(c), (line + 1 : U32), line),
-      Bool.pick(U32, Lex.is_newline(c), 0, (col + 1 : U32)), line, col, [c],
-      Lex.flush(kind, sl, sc, buf, toks)},
+  pick(Lex.continues(mode, Lex.classify(c)), c, Lex.classify(c), mode, kind, line, col, sl, sc, buf, toks,
     String.append(String.append(rspell(toks), rword(buf)), one(c)),
     Equal.sym(String, String.append(String.append(rspell(toks), rword(buf)), one(c)),
       String.append(rspell(toks), String.append(rword(buf), one(c))),
@@ -176,40 +176,40 @@ def step(c, mode, kind, line, col, sl, sc, buf, toks):
 # the step's char, then the rest
 law run.on:
   for +h: Char
-  for +t: List<&2, Char>
+  for +t: String
   for +st: Lex.St
-  for +ih: {seen(Lex.run(t, Lex.step(h, st))) == String.append(seen(Lex.step(h, st)), String.from_list(t)) : String}
-  {seen(Lex.run(t, Lex.step(h, st))) == String.append(seen(st), SCon{h, String.from_list(t)}) : String}
+  for +ih: {seen(Lex.run(t, Lex.step(h, st))) == String.append(seen(Lex.step(h, st)), t) : String}
+  {seen(Lex.run(t, Lex.step(h, st))) == String.append(seen(st), SCon{h, t}) : String}
 
 def run.on(h, t, st, ih):
   match st:
     case Lex.St{m, k, l, c, sl, sc, buf, toks}:
       Equal.trans(String,
         seen(Lex.run(t, Lex.step(h, Lex.St{m, k, l, c, sl, sc, buf, toks}))),
-        String.append(String.append(String.append(rspell(toks), rword(buf)), one(h)), String.from_list(t)),
-        String.append(String.append(rspell(toks), rword(buf)), SCon{h, String.from_list(t)}),
+        String.append(String.append(String.append(rspell(toks), rword(buf)), one(h)), t),
+        String.append(String.append(rspell(toks), rword(buf)), SCon{h, t}),
         Equal.trans(String,
           seen(Lex.run(t, Lex.step(h, Lex.St{m, k, l, c, sl, sc, buf, toks}))),
-          String.append(seen(Lex.step(h, Lex.St{m, k, l, c, sl, sc, buf, toks})), String.from_list(t)),
-          String.append(String.append(String.append(rspell(toks), rword(buf)), one(h)), String.from_list(t)),
+          String.append(seen(Lex.step(h, Lex.St{m, k, l, c, sl, sc, buf, toks})), t),
+          String.append(String.append(String.append(rspell(toks), rword(buf)), one(h)), t),
           ih,
-          Equal.cong(String, String, x => String.append(x, String.from_list(t)),
+          Equal.cong(String, String, x => String.append(x, t),
             seen(Lex.step(h, Lex.St{m, k, l, c, sl, sc, buf, toks})),
             String.append(String.append(rspell(toks), rword(buf)), one(h)),
             step(h, m, k, l, c, sl, sc, buf, toks))),
-        app.assoc(String.append(rspell(toks), rword(buf)), one(h), String.from_list(t)))
+        app.assoc(String.append(rspell(toks), rword(buf)), one(h), t))
 
-# running over chars reads them all onto what was read
+# running over a text reads them all onto what was read
 law run:
-  for +cs: List<&2, Char>
+  for +s: String
   for +st: Lex.St
-  {seen(Lex.run(cs, st)) == String.append(seen(st), String.from_list(cs)) : String}
+  {seen(Lex.run(s, st)) == String.append(seen(st), s) : String}
 
-def run(cs, st):
-  match cs:
-    case Nil{}:
+def run(s, st):
+  match s:
+    case SNil{}:
       Equal.sym(String, String.append(seen(st), SNil{}), seen(st), app.nil(seen(st)))
-    case Con{h, t}:
+    case SCon{h, t}:
       run.on(h, t, st, run(t, Lex.step(h, st)))
 
 # texts pushed onto a stack, in the stack's reversed order

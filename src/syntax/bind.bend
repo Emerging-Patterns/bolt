@@ -352,17 +352,24 @@ type Names is Data:
 def names_of(+its: List<&2, String>, als: List<&2, String>) -> Names:
   Names{its, als, index(its)}
 
+# a name no binder holds and no item has: an imported file's when it is
+# dotted and an alias is before the dot. Only a dotted name is cut
+def resolve.qual(dotted: Bool, +name: String, als: List<&2, String>) -> Target:
+  match dotted:
+    case False{}:
+      TFree{}
+    case True{}:
+      +cs = String.to_list(name)
+      +head = head_of(cs)
+      Lazy.stop(Target, Bool.not(has(als, head)), TFree{}, _u => TQual{head, rest_of(cs)})
+
 def resolve.local(m: Maybe<&2, Bind>, +name: String, ns: Names) -> Target:
   match m:
     case Some{Bind{n, l, c, k, note}}:
       TLocal{l, c}
     case None{}:
       Names{its, als, ix} = ns
-      +cs = String.to_list(name)
-      +head = head_of(cs)
-      Bool.pick(Target, indexed(ix, name), TItem{name},
-        Lazy.stop(Target, Bool.not(Bool.and(String.contains(name, "."), has(als, head))), TFree{},
-          _u => TQual{head, rest_of(cs)}))
+      Lazy.stop(Target, indexed(ix, name), TItem{name}, _u => resolve.qual(String.contains(name, "."), name, als))
 
 # what a name at a point refers to, given what is in scope
 def resolve(env: List<&2, Bind>, +name: String, ns: Names) -> Target:

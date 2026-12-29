@@ -2,6 +2,7 @@
 import Base
 import ../src/syntax/lex.bend as Lex
 import ../src/finding.bend as F
+import ../src/lazy/lazy.bend as Lazy
 import ../src/rules/style/space.bend as Space
 import ../src/src.bend as Src
 import ../src/rules/correctness/pick.bend as Pick
@@ -10,17 +11,30 @@ import ./lemmas/Nat.bend as M1
 import ./lemmas/Pick.bend as M2
 import ./lemmas/Put.bend as M3
 
+# a tab among the chars, told whether one was met before them
+law sp.tab.go:
+  for cs: List<&2, Char>
+  for hit: Bool
+  {Space.has_tab.go(cs, hit) == Bool.or(hit, Laws.tabbed(cs)) : Bool}
+
+def sp.tab.go(cs, hit):
+  match cs hit:
+    case Nil{} True{}:
+      {==}
+    case Nil{} False{}:
+      {==}
+    case Con{_c, _t} True{}:
+      {==}
+    case Con{c, t} False{}:
+      sp.tab.go(t, Char.is_eq(c, '\t'))
+
 # a tab among the chars, to the rule and to the law
 law sp.tab:
   for cs: List<&2, Char>
   {Space.has_tab(cs) == Laws.tabbed(cs) : Bool}
 
 def sp.tab(cs):
-  match cs:
-    case Nil{}:
-      {==}
-    case Con{c, t}:
-      M3.put.or(Char.is_eq(c, '\t'), Space.has_tab(t), Laws.tabbed(t), sp.tab(t))
+  sp.tab.go(cs, False{})
 
 # trailing whitespace, to the rule and to the law
 law sp.tail:
@@ -48,7 +62,7 @@ law sp.two:
   for -m: Nat
   for ih: {List.length(&2, F.Finding, more) == m : Nat}
   {List.length(&2, F.Finding,
-    Bool.pick(List<&2, F.Finding>, a, x <> more, Bool.pick(List<&2, F.Finding>, b, y <> more, more)))
+    Lazy.either(List<&2, F.Finding>, a, _u => x <> more, _v => Bool.pick(List<&2, F.Finding>, b, y <> more, more)))
     == Bool.pick(Nat, Bool.or(a, b), 1n+m, m) : Nat}
 
 def sp.two(a, b, _x, y, more, m, ih):

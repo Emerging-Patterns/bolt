@@ -3,9 +3,9 @@
 # (src/lint/world.bend), then loops: it asks
 # the planner (src/lint/plan.bend) what is still open, answers each question
 # by IO, a directory listed through src/walk/ and a file read through
-# src/lsp/files/ (a path src/walk/ calls a directory is answered as one,
-# not read), and adds the answers to the World, until nothing is left to
-# ask. Then it prints the planner's lines and exits with its status. It
+# src/lsp/files/ (a path that gives no text is answered as a directory when
+# src/walk/ calls it one), and adds the answers to the World, until nothing
+# is left to ask. Then it prints the planner's lines and exits with its status. It
 # decides nothing: which files are linted, which bolt.bend grades each
 # finding, and what is printed are the planner's. That it answers and prints
 # faithfully is trusted, not proved: it is kept small enough to review line
@@ -18,23 +18,25 @@ import ./walk/disk.bend as WalkDisk
 import ./status.bend as Status
 import ./lazy/lazy.bend as Lazy
 
-# a file's text as an answer
-def read.answer(m: Maybe<&2, String>) -> W.Answer:
-  match m:
-    case None{}:
-      W.Unread{}
-    case Some{text}:
-      W.Read{text}
-
-# a path's text as an answer: a directory has none, and a file is read
-def text.answer(dir: Bool, path: String) -> IO(W.Answer):
+# a path that gave no text, as an answer: a directory, or a file that cannot
+# be read
+def none.answer(dir: Bool) -> W.Answer:
   match dir:
     case True{}:
-      IO.pure(W.Answer, W.Directory{})
+      W.Directory{}
     case False{}:
+      W.Unread{}
+
+# a path's text as an answer; a path that gave none is asked whether it is a
+# directory
+def text.answer(m: Maybe<&2, String>, path: String) -> IO(W.Answer):
+  match m:
+    case Some{text}:
+      IO.pure(W.Answer, W.Read{text})
+    case None{}:
       do IO<W.Answer>:
-        m : Maybe<&2, String> <- Disk.read(path)
-        return read.answer(m)
+        dir : Bool <- WalkDisk.is_dir(path)
+        return none.answer(dir)
 
 # one question, answered
 def answer(ask: W.Ask) -> IO(W.Answer):  # noqa: L001 IO driver
@@ -45,8 +47,8 @@ def answer(ask: W.Ask) -> IO(W.Answer):  # noqa: L001 IO driver
         return W.listed(es)
     case W.Contents{+path}:
       do IO<W.Answer>:
-        dir : Bool <- WalkDisk.is_dir(path)
-        text.answer(dir, path)
+        m : Maybe<&2, String> <- Disk.read(path)
+        text.answer(m, path)
 
 # every question, answered, in order
 def answer.all(asks: List<&2, W.Ask>) -> IO(List<&2, W.Reply>):

@@ -752,17 +752,23 @@ def imp.walk.ix(fuel, todo, seen, es, read):
         Equal.cong(List<&2, String>, List<&2, String>, z => Imports.fresh.spec(z, seen, read),
           Imports.deps.first(es, p), Imports.deps.spec(es, p), imp.deps(es, p)))
       +ei = Equal.trans(List<&2, String>,
-        Imports.fresh.ix(Imports.deps.ix(Imports.edges.ix.of(es), p), Bind.index(seen), Bind.index(read)),
-        Imports.fresh.ix(Imports.deps.first(es, p), Bind.index(seen), Bind.index(read)),
+        Imports.fresh.found(Imports.fresh.ix(Imports.deps.ix(Imports.edges.ix.of(es), p), Bind.index(seen),
+          Bind.index(read))),
+        Imports.fresh.found(Imports.fresh.ix(Imports.deps.first(es, p), Bind.index(seen), Bind.index(read))),
         Imports.fresh.fast(Imports.deps.first(es, p), seen, read),
-        Equal.cong(List<&2, String>, List<&2, String>, z => Imports.fresh.ix(z, Bind.index(seen), Bind.index(read)),
+        Equal.cong(List<&2, String>, List<&2, String>,
+          z => Imports.fresh.found(Imports.fresh.ix(z, Bind.index(seen), Bind.index(read))),
           Imports.deps.ix(Imports.edges.ix.of(es), p), Imports.deps.first(es, p), M4.wi.deps(es, p)),
-        M4.wi.fresh(Imports.deps.first(es, p), seen, read))
+        Equal.cong(Imports.Fresh, List<&2, String>, z => Imports.fresh.found(z),
+          Imports.fresh.ix(Imports.deps.first(es, p), Bind.index(seen), Bind.index(read)),
+          M4.wi.kept(Imports.fresh.fast(Imports.deps.first(es, p), seen, read), seen),
+          M4.wi.fresh(Imports.deps.first(es, p), seen, read)))
       +ex = Equal.trans(List<&2, String>,
-        Imports.fresh.ix(Imports.deps.ix(Imports.edges.ix.of(es), p), Bind.index(seen), Bind.index(read)),
-        Imports.fresh.fast(Imports.deps.first(es, p), seen, read), found, ei, ef)
+        Imports.fresh.found(Imports.fresh.ix(Imports.deps.ix(Imports.edges.ix.of(es), p), Bind.index(seen),
+          Bind.index(read))), Imports.fresh.fast(Imports.deps.first(es, p), seen, read), found, ei, ef)
       %Equal.sym(List<&2, String>,
-        Imports.fresh.ix(Imports.deps.ix(Imports.edges.ix.of(es), p), Bind.index(seen), Bind.index(read)), found, ex) :
+        Imports.fresh.found(Imports.fresh.ix(Imports.deps.ix(Imports.edges.ix.of(es), p), Bind.index(seen),
+          Bind.index(read))), found, ex) :
         {Imports.walk.ix(f, List.append(&2, String, _, rest),
           List.append(&2, String, List.reverse(&2, String, _), seen),
           Imports.seen.onto(List.reverse(&2, String, _), Bind.index(seen)), Imports.edges.ix.of(es), Bind.index(read))

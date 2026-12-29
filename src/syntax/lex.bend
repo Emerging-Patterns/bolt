@@ -30,7 +30,6 @@
 # a header whose `-> T:` sits on the next line.
 import Base
 import ../rchars.bend as Rchars
-import ../lazy/lazy.bend as Lazy
 
 # the kinds; TName is a plain name (lowercase, undotted): what a pattern can
 # bind
@@ -247,10 +246,42 @@ def word(buf: List<&2, Char>) -> String:
   Rchars.text(buf)
 
 # is the text one of Bend's keywords?
-def is_keyword(+t: String) -> Bool:
-  List.contains(~String, ~String.eq,
-    ["def", "type", "law", "match", "case", "do", "return", "for", "exs", "where", "is", "import",
-     "Type", "Data", "Kind", "Quant"], t)
+def is_keyword(t: String) -> Bool:
+  match t:
+    case "def":
+      True{}
+    case "type":
+      True{}
+    case "law":
+      True{}
+    case "match":
+      True{}
+    case "case":
+      True{}
+    case "do":
+      True{}
+    case "return":
+      True{}
+    case "for":
+      True{}
+    case "exs":
+      True{}
+    case "where":
+      True{}
+    case "is":
+      True{}
+    case "import":
+      True{}
+    case "Type":
+      True{}
+    case "Data":
+      True{}
+    case "Kind":
+      True{}
+    case "Quant":
+      True{}
+    case other:
+      False{}
 
 # does the text start with a capital?
 def upper_first(cs: List<&2, Char>) -> Bool:
@@ -287,34 +318,54 @@ def refine(kind: TokKind, t: String) -> TokKind:
     case other:
       other
 
-# the token so far joins the others
-def flush(kind: TokKind, sl: U32, sc: U32, +buf: List<&2, Char>, +toks: List<&2, Tok>) -> List<&2, Tok>:
-  +t = word(buf)
-  Bool.pick(List<&2, Tok>, List.is_empty(&2, Char, buf), toks, Tok{refine(kind, t), t, sl, sc} <> toks)
+# a whole token
+def cut(kind: TokKind, sl: U32, sc: U32, +t: String) -> Tok:
+  Tok{refine(kind, t), t, sl, sc}
+
+# the token so far joins the others, when it has a char
+def flush(kind: TokKind, sl: U32, sc: U32, buf: List<&2, Char>, toks: List<&2, Tok>) -> List<&2, Tok>:
+  match buf:
+    case Nil{}:
+      toks
+    case Con{c, rest}:
+      cut(kind, sl, sc, word(c <> rest)) <> toks
 
 # is the char a line break, '\n'? The one char whose class is CNewline
 def is_newline(c: Char) -> Bool:
   U32.is_eq(Char.to_u32(c), 10)
 
-# one char: it continues the current token, or starts a new one. Only the
-# branch taken is built: the token is flushed (its text reversed, its kind
-# refined) once, where it ends, not on every char of it
+# the line after a char, and the column: a line break starts the next line
+def step.line(nl: Bool, +line: U32) -> U32:
+  Bool.pick(U32, nl, (line + 1 : U32), line)
+
+def step.col(nl: Bool, col: U32) -> U32:
+  Bool.pick(U32, nl, 0, (col + 1 : U32))
+
+# the state after a char of this class, told whether it continues the current
+# token. The token is flushed (its text reversed, its kind refined) once,
+# where it ends, not on every char of it
+def step.go(on: Bool, +cls: Class, +c: Char, st: St) -> St:
+  match on:
+    case True{}:
+      St{mode, kind, line, col, sl, sc, buf, toks} = st
+      St{after(mode, cls), kind, step.line(is_newline(c), line), step.col(is_newline(c), col), sl, sc, c <> buf, toks}
+    case False{}:
+      St{_mode, kind, +line, +col, sl, sc, buf, toks} = st
+      St{begin.mode(cls), begin.kind(cls), step.line(is_newline(c), line), step.col(is_newline(c), col), line, col, [c],
+        flush(kind, sl, sc, buf, toks)}
+
+# one char: it continues the current token, or starts a new one
 def step(+c: Char, st: St) -> St:
-  St{+mode, +kind, +line, +col, +sl, +sc, +buf, +toks} = st
+  St{+mode, kind, line, col, sl, sc, buf, toks} = st
   +cls = classify(c)
-  +nl = is_newline(c)
-  +line2 = Bool.pick(U32, nl, (line + 1 : U32), line)
-  +col2 = Bool.pick(U32, nl, 0, (col + 1 : U32))
-  Lazy.either(St, continues(mode, cls),
-    _u => St{after(mode, cls), kind, line2, col2, sl, sc, c <> buf, toks},
-    _v => St{begin.mode(cls), begin.kind(cls), line2, col2, line, col, [c], flush(kind, sl, sc, buf, toks)})
+  step.go(continues(mode, cls), cls, c, St{mode, kind, line, col, sl, sc, buf, toks})
 
 # every char, in order
-def run(cs: List<&2, Char>, st: St) -> St:
-  match cs:
-    case Nil{}:
+def run(text: String, st: St) -> St:
+  match text:
+    case SNil{}:
       st
-    case Con{c, t}:
+    case SCon{c, t}:
       run(t, step(c, st))
 
 # the tokens once the chars are over, the last one flushed
@@ -324,7 +375,7 @@ def finish(st: St) -> List<&2, Tok>:
 
 # a source as tokens
 def tokens(source: String) -> List<&2, Tok>:
-  finish(run(String.to_list(source), St{Fresh{}, TSpace{}, 0, 0, 0, 0, [], []}))
+  finish(run(source, St{Fresh{}, TSpace{}, 0, 0, 0, 0, [], []}))
 
 # the tokens' texts, back to back: the source
 def text.go(toks: List<&2, Tok>, acc: List<&2, String>) -> List<&2, String>:

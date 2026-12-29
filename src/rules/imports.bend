@@ -237,17 +237,36 @@ def seen.onto(xs: List<&2, String>, ix: Bind.Index) -> Bind.Index:
     case Con{+x, rest}:
       Bind.index.put(Bind.index.depth(), Bind.key(x), seen.onto(rest, ix), x)
 
-# `fresh.fast`, the files seen and read asked of their indexes
-def fresh.ix(ds: List<&2, String>, +sx: Bind.Index, +rx: Bind.Index) -> List<&2, String>:
+# the files one step of the walk finds, and the index of them before the files
+# seen
+type Fresh is Data:
+  Fresh{found: List<&2, String>, ix: Bind.Index}
+
+# the files a step found
+def fresh.found(fr: Fresh) -> List<&2, String>:
+  Fresh{found, _ix} = fr
+  found
+
+# one more file found, or none more
+def fresh.put(new: Bool, +d: String, found: List<&2, String>, ix: Bind.Index) -> Fresh:
+  match new:
+    case True{}:
+      Fresh{d <> found, Bind.index.put(Bind.index.depth(), Bind.key(d), ix, d)}
+    case False{}:
+      Fresh{found, ix}
+
+# a target asked of the files found after it and seen, then of those read
+def fresh.ask(+d: String, fr: Fresh, rx: Bind.Index) -> Fresh:
+  Fresh{found, +ix} = fr
+  fresh.put(Lazy.and_then(Bool.not(Bind.indexed(ix, d)), _u => Bind.indexed(rx, d)), d, found, ix)
+
+# `fresh.fast`, the files found, seen and read asked of their indexes
+def fresh.ix(ds: List<&2, String>, +sx: Bind.Index, +rx: Bind.Index) -> Fresh:
   match ds:
     case Nil{}:
-      Nil{}
+      Fresh{[], sx}
     case Con{+d, rest}:
-      +more = fresh.ix(rest, sx, rx)
-      Bool.pick(List<&2, String>,
-        Lazy.and_then(Bool.not(seek(more, d)), _u => Lazy.and_then(Bool.not(Bind.indexed(sx, d)),
-          _v => Bind.indexed(rx, d))),
-        d <> more, more)
+      fresh.ask(d, fresh.ix(rest, sx, rx), rx)
 
 # `walk.spec`, step for step, through the indexes: sx the files seen, ex the
 # edges, rx the files read
@@ -265,7 +284,7 @@ def walk.ix(
     case 1n+f Nil{}:
       seen
     case 1n+f Con{+p, rest}:
-      +found = fresh.ix(deps.ix(ex, p), sx, rx)
+      +found = fresh.found(fresh.ix(deps.ix(ex, p), sx, rx))
       walk.ix(f, List.append(&2, String, found, rest), List.append(&2, String, List.reverse(&2, String, found), seen),
         seen.onto(List.reverse(&2, String, found), sx), ex, rx)
 
