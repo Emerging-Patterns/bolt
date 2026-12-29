@@ -916,27 +916,22 @@ def gots.sizes(gs: List<&2, Got>) -> List<&2, U32>:
     case Con{g, rest}:
       got.size(g) <> gots.sizes(rest)
 
-# the characters each parsed source holds
-def srcs.sizes(ss: List<&2, Src.Src>) -> List<&2, U32>:
-  match ss:
-    case Nil{}:
-      Nil{}
-    case Con{Src.Src{_path, text, _toks, _tree, _bound, _items}, rest}:
-      W.size.text(text, 0) <> srcs.sizes(rest)
-
-# srcs_of, the sources cut in two `cuts` times
-def srcs.fork(cuts: Nat, +gs: List<&2, Got>) -> List<&2, Src.Src>:
+# srcs_of, the sources cut in two `cuts` times; ws the characters each holds,
+# counted once for every cut
+def srcs.fork(cuts: Nat, +ws: List<&2, U32>, +gs: List<&2, Got>) -> List<&2, Src.Src>:
   match cuts:
     case 0n:
       srcs_of(gs)
     case 1n+ +c:
-      +n = share.half(gots.sizes(gs))
-      a b = srcs.fork(c, List.take(&2, Got, gs, n)) srcs.fork(c, List.drop(&2, Got, gs, n))
+      +n = share.half(ws)
+      a b = srcs.fork(c, List.take(&2, U32, ws, n), List.take(&2, Got, gs, n))
+        srcs.fork(c, List.drop(&2, U32, ws, n), List.drop(&2, Got, gs, n))
       List.append(&2, Src.Src, a, b)
 
-# keeps.srcs, the sources cut in two `cuts` times
+# keeps.srcs, the sources cut in two `cuts` times; ws the characters of each
 def keeps.fork(
   cuts: Nat,
+  +ws: List<&2, U32>,
   +cs: List<&2, Conf>,
   +world: W.World,
   +rs: Roles,
@@ -946,9 +941,9 @@ def keeps.fork(
     case 0n:
       keeps.srcs(cs, world, rs, ss)
     case 1n+ +c:
-      +n = share.half(srcs.sizes(ss))
-      a b = keeps.fork(c, cs, world, rs, List.take(&2, Src.Src, ss, n))
-        keeps.fork(c, cs, world, rs, List.drop(&2, Src.Src, ss, n))
+      +n = share.half(ws)
+      a b = keeps.fork(c, List.take(&2, U32, ws, n), cs, world, rs, List.take(&2, Src.Src, ss, n))
+        keeps.fork(c, List.drop(&2, U32, ws, n), cs, world, rs, List.drop(&2, Src.Src, ss, n))
       List.append(&2, Kept, a, b)
 
 # each batch parsed, read down to what the run keeps and dropped, in order
@@ -961,8 +956,9 @@ def keeps.batches(
   match bs:
     case Nil{}:
       Nil{}
-    case Con{b, rest}:
-      List.append(&2, Kept, keeps.fork(forks(), cs, world, rs, srcs.fork(forks(), b)),
+    case Con{+b, rest}:
+      +ws = gots.sizes(b)
+      List.append(&2, Kept, keeps.fork(forks(), ws, cs, world, rs, srcs.fork(forks(), ws, b)),
         keeps.batches(cs, world, rs, rest))
 
 # each source's noqa marks, in order
@@ -1022,10 +1018,11 @@ def final.lean(+world: W.World) -> List<&2, F.Graded>:
 # keeps of it. The same graded findings (laws/LargeRunParsesInBatches.bend)
 def final.par(+world: W.World) -> List<&2, F.Graded>:
   +gs = gots.ix(inputs(world), W.ix.world(world))
-  +s = srcs.fork(forks(), gs)
+  +ws = gots.sizes(gs)
+  +s = srcs.fork(forks(), ws, gs)
   +cs = confs(world)
   +own = Role.marks(s)
-  final.of(world, cs, gs, keeps.run(keeps.fork(forks(), cs, world,
+  final.of(world, cs, gs, keeps.run(keeps.fork(forks(), ws, cs, world,
     Roles{marks.pick(W.paths.of(world), world, own), own}, s)))
 
 # the graded findings of the run bolt makes: every source parsed first when
