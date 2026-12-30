@@ -1,3 +1,5 @@
+![bolt](https://raw.githubusercontent.com/Emerging-Patterns/.github/main/assets/banners/bolt.png)
+
 # bolt
 
 Linter, formatter, checker, and language server for [Bend 2](https://github.com/bendlang/bend), with a [VS Code extension](editors/vscode/).
