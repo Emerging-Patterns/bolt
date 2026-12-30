@@ -125,7 +125,7 @@ a check on `IO.args()` readers, retired before its first release: every
 reader already drops the program, and it could not tell one that does from
 one that does not. U014 is never reused either; `program` (U021) asks for evidence, a
 head that is parsed or compared as an argument. L005 was `trace`, which
-held a SPEC.md table (now docs/SPEC.md) and the laws' ID tags to each other; a guarantee is
+held a SPEC.md table and the laws' ID tags to each other; a guarantee is
 named by its law file now, and L005 is never reused. U008 `table`, U009
 `hoist`, U010 `ring`, U012 `unit` and U013 `scan` were retired when an audit
 of public Bend found none or few of their findings real (`index` still

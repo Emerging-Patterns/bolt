@@ -11,7 +11,7 @@ values included), it goes in a law file under `laws/` and its proof under
 `proofs/`. A law with no
 binder is a unit test the checker runs, not a guarantee: `closed` (opt-in,
 on in this repo's bolt.bend) reports
-it, and it does not go in at all (docs/rfc/bolt-spec.md).
+it, and it does not go in at all.
 
 `tests/*.bend` and `#|` exist only for claims Bend cannot prove:
 host/integration (bend, nix, node, disk, process). The stay list is
