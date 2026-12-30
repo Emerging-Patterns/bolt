@@ -6,8 +6,6 @@ See [src/README.md](src/README.md) for lint rules and configuration.
 
 ## Install
 
-Requires Bend 2.0.38+ and `clang` 14+.
-
 ### Bend (without ez)
 
 Build `bolt` from the Bend hub. Create `t.bend`:
