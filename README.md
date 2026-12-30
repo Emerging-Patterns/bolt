@@ -30,10 +30,6 @@ bend t.bend -o bolt
 ```
 <!-- x-release-please-end -->
 
-<!-- x-release-please-start-version -->
-Or pin by content hash using <https://hub.bend-lang.com/name/bolt@1.93.0.0>.
-<!-- x-release-please-end -->
-
 Or build from a clone:
 
 ```bash
